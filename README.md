@@ -1,37 +1,46 @@
 # Houston sewer follow-through audit
 
     pip install -r requirements.txt
-    python scrape.py                 # downloads PDFs to data/raw
-    python parse.py data/raw         # writes data/overflows.csv and data/validation.csv
-    python audit.py                  # zero-volume audit and rankings
-    python geocode.py                # data/locations.csv
-    python rainfall.py               # data/rainfall.csv
-    python boundaries.py             # data/boundaries.geojson
-    python analyze.py                # data/joined.csv and data/before_after.csv
-    python placebo.py                # data/placebo.csv
-    python build_site.py             # docs/index.html, the web page
+    python run_all.py             # downloads the city's files and rebuilds everything
+    python run_all.py --offline   # rebuilds results and pages from the committed CSVs
 
-`projects.csv` lists each completed project's stations, taken from the FY2026 annual report.
+`ledger.py` reads the annual reports into the promise ledger. `station_map.csv` is our hand-written list of how each station in those reports is spelled on the city map. `stations.py` joins the two and writes `projects.csv` and `data/evidence.csv`.
 
 Source: Houston Public Works monthly SSO reports.
 A volume of 0 is reported as "not calculated", following the city's footnote.
 
 AI disclosure: code drafted with Claude (Anthropic). Update this list with any other tools used.
 
-## Results (April 2021 to October 2026)
+## Promise ledger
+
+66 numbered projects from the FY2021 to FY2026 annual reports, with date history, status and source pages (`data/ledger.csv`, `docs/ledger.html`). All 272 source rows matched the text of their cited pages (automated check).
+
+Seven are listed as completed after the deadline first shown for them, allowing for extensions we found: LS-16 (16 months), LS-05 and LS-06 (12), LS-08, LS-09 and LS-20 (6), LS-19 (1). This is what the reports list, not a finding of violation. LS-22 is listed for 2026 and was shown as in progress on June 30, 2026.
+
+## Overflow results (April 2021 to October 2026)
 
 - 67 monthly reports give 7,810 overflows. Counts match every report total that could be read (66 of 67).
 - 4,891 (62.6%) have a reported volume of 0, which means not calculated. The share was 46% in April to December 2021 and 73% in January to October 2026. It also rose within the largest cause categories except structural blockage, which was mixed. We do not know why.
+- 7,392 overflows (94.6%) were placed inside a lift station service area.
 - A random sample of 50 rows matched the PDF page text (automated check, `data/spot_check.csv`).
 
 | Project | Stations matched | Before to after | All other areas | Random groups as extreme |
 |---|---|---|---|---|
 | LS-06 | 3 of 3 | 56 to 109 | 2,581 to 2,236 | under 0.1% |
-| LS-16 | 4 of 6 | 30 to 18 | 2,297 to 1,784 | 31% |
-| LS-19 | 6 of 6 | 22 to 9 | 2,582 to 2,450 | 9% |
+| LS-09 | 5 of 5 | 44 to 39 | 2,775 to 3,074 | 35% |
+| LS-10 | 4 of 4 | 21 to 28 | 2,522 to 3,196 | 49% |
+| LS-16 | 4 of 6 | 31 to 19 | 2,296 to 1,783 | 34% |
+| LS-19 | 6 of 6 | 23 to 13 | see `data/before_after.csv` | 21% |
+| LS-20 | 5 of 5 | 22 to 8 | see `data/before_after.csv` | 4% |
 
-LS-06 also rose over 12 months (30 to 66) and among overflows with a calculated volume (21 to 34).
-LS-16 and LS-19 fell, but not by more than ordinary variation can explain. Nothing here shows cause.
+Only LS-06 stands out in both the 12-month and longer windows. LS-20 is borderline: its 12-month share was 25%, and six projects were tested. Nothing here shows cause.
 
-**This is not a test of the station work.** None of the LS-06 overflows was attributed to a pump, lift station or power problem, and across all three projects only 2 were. Across all 7,810 overflows, 239 name a station, pump or power problem (including treatment plants). The reported completion dates are unconfirmed.
-CP-09 and CP-10 are not compared because their stations are not on the city boundary map.
+**This is not a test of the station work.** None of the LS-06 overflows in either window was attributed to a pump, lift station or power problem. Across all 7,810 overflows, 239 name a station, pump or power problem (including treatment plants). The listed completion dates are unconfirmed. LS-05, LS-08, CP-09 and CP-10 are not compared because their stations were not found on the city map.
+
+## Capacity areas still waiting
+
+The FY2026 report lists capacity Areas 1, 2, 3, 5, 6, 8 and 12 as having a project in design, with no approved deadline; the city says it submitted the plan on March 31, 2023 and is discussing it with EPA. `areas.py` counts 92 overflows inside the outlines of those areas (no outline for Area 6), 80 attributed to wet weather (`data/areas.csv`).
+
+## Where it may happen again
+
+`repeat.py` ranks addresses by past overflows, weighting recent ones more. The weighting was chosen on the year to October 2025 and tested on the following year, which played no part in the choice. 32 of the top 100 addresses had another overflow, against 5% of all 4,770 known addresses (`data/repeat_test.csv`). Plain counting of all past overflows scored 26. Addresses are matched as written, so one place spelled two ways counts twice.

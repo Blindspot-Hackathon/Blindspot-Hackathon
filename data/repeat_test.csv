@@ -1,0 +1,7 @@
+stage,half_life_days,addresses_known,hits_in_top,top,hit_rate,base_rate
+choose half-life,90,3610,20,100,0.2,0.07
+choose half-life,180,3610,29,100,0.29,0.07
+choose half-life,365,3610,31,100,0.31,0.07
+choose half-life,730,3610,33,100,0.33,0.07
+choose half-life,100000,3610,30,100,0.3,0.07
+held-out test,730,4770,32,100,0.32,0.054

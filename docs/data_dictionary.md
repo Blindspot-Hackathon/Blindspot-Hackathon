@@ -25,3 +25,32 @@
 - `before_after.csv`: counts around each completed project.
 - `placebo.csv`: random-group test for each project's before and after change.
 - `sources.csv`: URL of each monthly report.
+
+## data/ledger.csv (one row per numbered project)
+
+- project_id, name, status: as printed in the latest annual report that lists it. " | " marks a line break in the report.
+- deadline_first_listed: calendar year in the "CD Deadline" column of the FY2021 and FY2022 reports.
+- latest_listed_date: the latest completion date or year listed. It may differ from the day work finished.
+- months_after_deadline: months from the deadline, after any extension we found, to that date.
+- extension_on_file: extension we found in the annual reports. Blank does not prove none exists.
+- date_history: each change in the listed date, by report year.
+- latest_source_file, latest_page, deadline_source_file, deadline_page: where to check.
+
+data/ledger_rows.csv holds every table row the ledger was built from. data/annual_sources.csv gives each report's address.
+
+## data/evidence.csv (lift station projects)
+
+- stations_on_map, stations_not_found: how many of the project's stations were matched to the city map.
+- overflows_since_april_2021, overflows_last_12_months: overflows inside those service areas.
+- station_or_power, blockage, pipe_failure, wet_weather, other: the last 12 months split by the reported cause. An overflow counts as station or power if the cause or structure names a pump, lift, power, mechanical or electrical problem.
+
+## data/repeat_test.csv and data/watchlist.csv
+
+- hits_in_top: addresses in the top 100 with another overflow in the test year. base_rate: the same share across all known addresses.
+- watchlist: the current top 100, with total and last-12-month counts.
+
+## data/areas.csv and data/cd_areas.geojson
+
+- Area outlines from the city Consent Decree Areas map layer.
+- overflows, wet_weather: overflows whose geocoded address falls inside, all and those with a wet weather cause.
+- status_fy2026: copied by hand from pages 24 and 25 of the FY2026 annual report.

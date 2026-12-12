@@ -1,5 +1,5 @@
 """Download the consent decree annual reports linked from the city's page to data/raw_annual/."""
-import re
+import csv, re
 from pathlib import Path
 from urllib.parse import urljoin, unquote
 import requests
@@ -19,6 +19,10 @@ def main():
         if re.search(r"annual[ _-]*report|_fy20\d\d", label, re.I) and "sso" not in file_name(url).lower():
             links[url] = a.get_text(" ", strip=True)
     print(len(links), "annual report links found")
+    with open("data/annual_sources.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["source_file", "url"])
+        w.writerows((file_name(u), u) for u in links)
     for url, text in links.items():
         res = requests.get(url, headers=HEADERS, timeout=300)
         if res.ok and res.content.startswith(b"%PDF"):
