@@ -50,3 +50,19 @@ The FY2026 report lists capacity Areas 1, 2, 3, 5, 6, 8 and 12 as having a proje
 ## Where it may happen again
 
 `repeat.py` ranks addresses by past overflows, weighting recent ones more. The weighting was chosen on the year to October 2025 and tested on the following year, which played no part in the choice. 32 of the top 100 addresses had another overflow, against 5% of all 4,770 known addresses (`data/repeat_test.csv`). Plain counting of all past overflows scored 26. Addresses are matched as written, so one place spelled two ways counts twice.
+
+## Citywide records (every census tract)
+
+`fetch_city.py` downloads three datasets from the city's public map server into `data/city/`:
+
+| File | Records | Dates |
+|---|---|---|
+| overflows.csv.gz | 66,385 (public and private-property) | January 2000 to April 2026 |
+| stoppages.csv.gz | 235,365 | July 2009 to May 2026 |
+| odor.csv.gz | 33,425 | December 2005 to April 2026 |
+
+- All 7,170 overflows in our parsed monthly reports up to April 2026 appear in this layer with the same ID and date, and 7,168 with the same volume (`crosscheck_city.py`).
+- The layer also holds private-property overflows, which the monthly reports we parsed do not.
+- House addresses and manhole IDs are removed from private-property, stoppage and odor records, and their locations rounded to about 100 metres.
+- `build_city.py` writes `data/tract_summary.csv`, `data/neighborhood_summary.csv` and `docs/city.html`.
+- These are operational layers. We found no published documentation of their definitions, and record-keeping may have changed over 26 years, so do not read long-run changes as trends without checking.

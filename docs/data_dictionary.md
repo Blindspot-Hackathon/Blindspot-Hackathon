@@ -54,3 +54,16 @@ data/ledger_rows.csv holds every table row the ledger was built from. data/annua
 - Area outlines from the city Consent Decree Areas map layer.
 - overflows, wet_weather: overflows whose geocoded address falls inside, all and those with a wet weather cause.
 - status_fy2026: copied by hand from pages 24 and 25 of the FY2026 annual report.
+
+## data/city/ (from the city map server)
+
+- START_DATE, ADDRESS, LONGITUDE, LATITUDE: date and place. Address is blank where removed for privacy.
+- SYSTEM: Public System or Private System.
+- CAUSE, CAUSECLASS, WETWEATHER, STRUCTTYPE, PIPE_DIAM, DURATION (minutes, as recorded), GPM, TOT_VOL_L (matches the gallons in the monthly reports despite its name).
+- SERVICE_AR, LS_NAME, WATERSHED, FLOODPLAIN, COUNCIL, SUPERNEIGH, TRACTGEOID: areas the city assigned to each record.
+- tracts.csv.gz: 2020 census counts. blockgroup_ej.csv.gz: census block group measures including low-income share.
+
+## data/tract_summary.csv and data/neighborhood_summary.csv
+
+- *_all: all dates in the layer. *_5y: May 2021 to April 2026.
+- low_income_share: population-weighted from block groups. public_overflows_5y_per_1000: blank under 500 residents.
