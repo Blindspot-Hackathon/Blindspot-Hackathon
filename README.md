@@ -32,4 +32,6 @@ AI disclosure: code drafted with Claude (Anthropic). Update this list with any o
 
 LS-06 also rose over 12 months (30 to 66) and among overflows with a calculated volume (21 to 34).
 LS-16 and LS-19 fell, but not by more than ordinary variation can explain. Nothing here shows cause.
+
+**This is not a test of the station work.** None of the LS-06 overflows was attributed to a pump, lift station or power problem, and across all three projects only 2 were. Across all 7,810 overflows, 239 name a station, pump or power problem (including treatment plants). The reported completion dates are unconfirmed.
 CP-09 and CP-10 are not compared because their stations are not on the city boundary map.

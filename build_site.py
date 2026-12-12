@@ -1,7 +1,8 @@
 """Build docs/index.html from the CSVs in data/. Run after analyze.py."""
-import csv, json, os
+import csv, json, os, re
 from collections import Counter, defaultdict
 from html import escape
+from datetime import date, timedelta
 
 CITY = "https://www.houstonpublicworks.org/wastewater-cd"
 REPO = "https://github.com/miheerparasnis-max/Blindspot-Hackathon"
@@ -28,13 +29,28 @@ projects = read("projects.csv")
 ba = read("data/before_after.csv")
 placebo = read("data/placebo.csv")
 
+STATION = re.compile(r"pump|lift|wet ?well|power|mechanic|electric", re.I)
+details = {(r["sso_id"], r["date"], r["address"]): r["structure_cause_raw"] for r in read("data/overflows.csv")}
+
+def station_note(pid):
+    p = next(x for x in projects if x["project_id"] == pid)
+    done, group = date.fromisoformat(p["completion_date"]), set(p["ls_names"].split(";"))
+    span = timedelta(int([x for x in placebo if x["project_id"] == pid][-1]["window_days"]))
+    counts = []
+    for a, b in ((done - span, done - timedelta(1)), (done + timedelta(1), done + span)):
+        mine = [r for r in rows if r["area"] in group and a <= date.fromisoformat(r["date"]) <= b]
+        counts.append(sum(bool(STATION.search(details[(r["sso_id"], r["date"], r["address"])])) for r in mine))
+    return (f"<p><b>Attributed to a pump, lift station or power problem: {counts[0]} before, {counts[1]} after.</b> "
+            "Most overflows in a station's area come from grease, rags or damaged pipes, which station work may not target. "
+            "These counts therefore do not test whether the station work succeeded.</p>")
+
 def check(pid):
     r = [x for x in placebo if x["project_id"] == pid][-1]
     share = float(r["share_of_random_groups_as_extreme"])
     word = "rose" if int(r["after"]) >= int(r["before"]) else "fell"
     verdict = "This change is unusual." if share < 0.05 else "This change could easily be ordinary variation."
     often = "Fewer than 1 in 1,000" if share < 0.001 else f"{share:.0%}"
-    return (f"<p><b>{verdict}</b> {often} of random groups of other stations {word} at least this much. "
+    return station_note(pid) + (f"<p><b>{verdict}</b> {often} of random groups of other stations {word} at least this much. "
             f"Counting only overflows with a calculated volume: {r['before_with_volume']} before, {r['after_with_volume']} after.</p>")
 
 by_area = defaultdict(list)
@@ -97,7 +113,6 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 .big{font-size:18px}.stat{font-size:40px;font-weight:700}@media print{#map{display:none}}</style></head><body>
 <h1>Houston sewage overflows: did the fixes follow through?</h1>
 <p>Every overflow in the city's monthly consent decree reports, April 2021 to October 2026.</p>
-<p class="big">The clearest finding: overflows around the three matched LS-06 stations rose after the city reported the project complete, while other areas fell. <a href="#LS-06">See LS-06</a>.</p>
 <p><a href="brief.html">One-page printable summary</a></p>
 <p><span class="stat">@TOTAL@</span> overflows. <span class="stat">@ZPCT@</span> have no calculated volume.</p>
 <p>The city reports 0 gallons when it saw evidence of an overflow but none was active, so volume could not be calculated. A 0 is not a measurement of zero.</p>
@@ -106,7 +121,8 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <h2>Search an address or street</h2>
 <input id="q" type="search" placeholder="For example: CAPITOL" style="font:inherit;padding:8px;width:100%;box-sizing:border-box">
 <div id="hits"></div>
-<h2>Completed projects, before and after</h2>
+<h2>Side view: overflows near completed projects</h2>
+<p>Dates are those in the city's "Completion Timeframe" column, marked complete. We have not confirmed that they are the days work finished.</p>
 <p><b>A change after a project does not show that the project caused it.</b> Other work, weather and reporting practice may differ between windows.</p>
 @CARDS@
 <h2>How the comparison was tested</h2>
@@ -207,9 +223,9 @@ brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}"
          f"<p>{total:,} overflows in the city's monthly reports, April 2021 to October 2026. {zero / total:.1%} have no calculated volume.</p>"
          "<h2>Completed projects</h2>"
          + table(["Project", "Reported complete", "Overflows before and after", "Window", "Random groups as extreme"], summary)
-         + "<p>A small share means the change is unusual compared with other stations. It does not show what caused it.</p>"
+         + "<p>A small share means the change is unusual compared with other stations. It does not show what caused it. None of the overflows around the LS-06 stations was attributed to a pump, lift station or power problem, so these counts do not test whether that work succeeded.</p>"
          "<h2>Questions to ask the city</h2><ul>"
-         "<li>What explains the rise around the LS-06 stations after February 2025?</li>"
+         "<li>What explains the rise in pipe and blockage overflows around the LS-06 stations after February 2025?</li>"
          "<li>What checks confirm that a completed project reduced overflows?</li>"
          "<li>Why has the share of overflows with no calculated volume risen since 2021?</li></ul>"
          "<h2>Limits</h2><ul><li>Some listed stations are not on the city boundary map.</li>"
