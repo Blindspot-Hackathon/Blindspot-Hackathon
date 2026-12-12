@@ -5,19 +5,10 @@ from pathlib import Path
 
 import pandas as pd
 
+from flowcode import flow
 from sitenav import nav
 
 START, END = "2021-05-01", "2026-05-01"
-
-
-def flow(s):
-    """0 stayed on site, 1 entered a storm sewer, 2 reached or was near water, 3 not recorded."""
-    t = str(s).lower().replace("’", "'")
-    if "storm" in t:
-        return 0 if ("contained on sit" in t or "cont'd on site" in t) and "not cont" not in t else 1
-    if "within 5" in t or t.strip() == "drainage ditch" or ("bayou" in t and "not" not in t):
-        return 2
-    return 0 if "cont" in t else 3
 
 
 o = pd.read_csv("data/city/overflows.csv.gz", low_memory=False)

@@ -270,3 +270,16 @@ export function followUp({ request, date, place, outcome, lang = "en" }) {
     body: `Hello,\n\nOn ${date} I reported sewage at ${place || "[address]"} (311 request ${request || "[number]"}). ${outcome || "The problem has not been resolved."}\n\nPlease tell me: was the cause in the public or private pipe, what was done, and what happens next?\n\nThank you,\n[Your name]`,
   };
 }
+
+// Outside city service: who the public maps show as the sewer provider, the utility district and the county commissioner.
+export function outsideService(cover, lat, lon) {
+  const sewer = featureAt(cover.sewer, lat, lon)?.properties.name ?? null;
+  const district = featureAt(cover.districts, lat, lon)?.properties.name ?? null;
+  const precinct = featureAt(cover.precincts, lat, lon)?.properties.precinct ?? null;
+  const known = [sewer, district].map(n => n && cover.operators[n.toUpperCase()]).find(Boolean) ?? null;
+  return {
+    sewer, district,
+    operator: known ? { name: known[0], phone: known[1] } : null,
+    commissioner: precinct ? { precinct, name: cover.commissioners[precinct][0], url: cover.commissioners[precinct][1] } : null,
+  };
+}

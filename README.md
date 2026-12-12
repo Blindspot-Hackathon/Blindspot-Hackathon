@@ -28,14 +28,14 @@ Seven are listed as completed after the deadline first shown for them, allowing 
 
 | Project | Stations matched | Before to after | All other areas | Random groups as extreme |
 |---|---|---|---|---|
-| LS-06 | 3 of 3 | 56 to 109 | 2,581 to 2,236 | under 0.1% |
-| LS-09 | 5 of 5 | 44 to 39 | 2,775 to 3,074 | 35% |
-| LS-10 | 4 of 4 | 21 to 28 | 2,522 to 3,196 | 49% |
-| LS-16 | 4 of 6 | 31 to 19 | 2,296 to 1,783 | 34% |
-| LS-19 | 6 of 6 | 23 to 13 | see `data/before_after.csv` | 21% |
-| LS-20 | 5 of 5 | 22 to 8 | see `data/before_after.csv` | 4% |
+| LS-06 | 3 of 3 | 63 to 118 | 63 to 118 | under 0.1% | under 0.1% 
+| LS-09 | 5 of 5 | 44 to 39 | 44 to 39 | 35% | 36% 
+| LS-10 | 4 of 4 | 21 to 28 | 21 to 28 | 49% | 50% 
+| LS-16 | 4 of 6 | 31 to 19 | 31 to 19 | 34% | 34% 
+| LS-19 | 6 of 6 | 23 to 13 | 24 to 13 | 21% | 16% 
+| LS-20 | 5 of 5 | 22 to 8 | 22 to 8 | 4% | 3% 
 
-Only LS-06 stands out in both the 12-month and longer windows. LS-20 is borderline: its 12-month share was 25%, and six projects were tested. Nothing here shows cause.
+Only LS-06 stands out in both the 12-month and longer windows. LS-20 is borderline: its 12-month share was 22%, and six projects were tested. Nothing here shows cause.
 
 **This is not a test of the station work.** None of the LS-06 overflows in either window was attributed to a pump, lift station or power problem. Across all 7,810 overflows, 239 name a station, pump or power problem (including treatment plants). The listed completion dates are unconfirmed. LS-05, LS-08, CP-09 and CP-10 are not compared because their stations were not found on the city map.
 
@@ -47,7 +47,7 @@ Within 1 km of the park, overflows attributed to wet weather with at least 1,000
 
 ## Capacity areas still waiting
 
-The FY2026 report lists capacity Areas 1, 2, 3, 5, 6, 8 and 12 as having a project in design, with no approved deadline; the city says it submitted the plan on March 31, 2023 and is discussing it with EPA. `areas.py` counts 92 overflows inside the outlines of those areas (no outline for Area 6), 80 attributed to wet weather (`data/areas.csv`).
+The FY2026 report lists capacity Areas 1, 2, 3, 5, 6, 8 and 12 as having a project in design, with no approved deadline; the city says it submitted the plan on March 31, 2023 and is discussing it with EPA. `areas.py` counts 109 overflows inside the outlines of those areas (no outline for Area 6), 96 attributed to wet weather (`data/areas.csv`).
 
 ## Where it may happen again
 

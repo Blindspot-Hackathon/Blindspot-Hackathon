@@ -6,6 +6,7 @@ LINKS = [
     ("city.html", "Citywide Map", ""),
     ("check.html", "Check My Block", ""),
     ("act.html", "Take Action", ""),
+    ("toolkit.html", "Toolkit", ""),
     ("brief.html", "1-Page Brief", ""),
     ("methods.html", "Methods", ""),
     ("resumen.html", "Español", "es"),
@@ -23,8 +24,8 @@ STYLE = (
     ".sitenav ul a:hover{color:#fff}"
     ".sitenav ul a[aria-current=page]{color:#fff;border-bottom-color:#ffe08a}"
     ".sitenav a:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}"
-    # Drop the wordmark when the bar itself is too narrow for it and all seven links (pages differ in width).
-    "@container (max-width:900px){.sitenav .sitenav-brand{display:none}}"
+    # Drop the wordmark when the bar itself is too narrow for it and all eight links (pages differ in width).
+    "@container (max-width:980px){.sitenav .sitenav-brand{display:none}}"
     "@media print{.sitenav{display:none!important}}"
     "</style>"
 )

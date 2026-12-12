@@ -1,4 +1,4 @@
-import { createEngine, draftEmail, mailLinks, ASKS, LEVELS, incidentPlan, matchPrograms, followUp, PROJECT_ASK, promiseText, mainProject } from "./engine.js";
+import { createEngine, draftEmail, mailLinks, ASKS, LEVELS, incidentPlan, matchPrograms, followUp, outsideService, PROJECT_ASK, promiseText, mainProject } from "./engine.js";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -13,7 +13,19 @@ if (lang === "es") {
 $("lang").textContent = T("Español", "English");
 $("lang").onclick = () => { location.href = `${location.pathname}${lang === "es" ? "" : "?lang=es"}${location.hash}`; };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
-let engine, base, act, map, layer, current;
+let engine, base, act, map, layer, current, cover;
+async function outside(lat, lon) {
+  try { cover ??= await fetch("coverage.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  catch { $("who").textContent = T("The provider maps could not be loaded. Reload the page.", "No se pudieron cargar los mapas de proveedores. Vuelva a cargar la página."); return; }
+  if (current?.r.lat !== lat || current.r.lon !== lon) return;
+  const s = outsideService(cover, lat, lon), items = [];
+  if (s.sewer) items.push(`${T("Certified sewer provider on the public map", "Proveedor de alcantarillado certificado en el mapa público")}: <b>${esc(s.sewer)}</b>`);
+  if (s.district) items.push(`${T("Water or utility district", "Distrito de agua o servicios")}: <b>${esc(s.district)}</b>`);
+  if (s.operator) items.push(`${T("Operator", "Operador")}: ${esc(s.operator.name)}, <a href="tel:+1${s.operator.phone.replace(/\D/g, "")}">${esc(s.operator.phone)}</a>`);
+  if (s.commissioner) items.push(`${T("County commissioner", "Comisionado del condado")} (${T("precinct", "precinto")} ${s.commissioner.precinct}): <a href="${esc(s.commissioner.url)}" target="_blank" rel="noopener">${esc(s.commissioner.name)}</a>`);
+  $("who").innerHTML = items.length ? `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul><p class="note">${T("From public map layers. Confirm on your water bill who runs your sewer.", "Según mapas públicos. Confirme en su recibo de agua quién maneja su alcantarillado.")}</p>`
+    : `<p>${T("The public maps name no sewer provider or utility district here. You may be on a septic system: ask Harris County or TCEQ.", "Los mapas públicos no muestran proveedor ni distrito aquí. Puede que use una fosa séptica: consulte al condado o a TCEQ.")}</p>`;
+}
 
 function show(lat, lon, label) {
   let r, reps;
@@ -33,9 +45,10 @@ function show(lat, lon, label) {
     h += `<div class="warn" id="outside"><p><b>${T("Outside Houston city limits: not a Houston 311 or City Council matter.", "Fuera de los límites de Houston: no le corresponde al 311 ni al Concejo de Houston.")}</b> ${esc(T(o.note, o.note_es))}</p><p>${T("Report sewage here to:", "Reporte aquí las aguas residuales:")}</p><ul>`
       + o.contacts.map(c => `<li>${c.url ? `<a href="${esc(c.url)}">${esc(c.name)}</a>` : esc(c.name)}: ${tel(c)}</li>`).join("")
       + (report?.state ? `<li><a href="${esc(report.state_url)}">${esc(report.state)}</a></li>` : "")
-      + `</ul><p>${T("Your state representative and senator are listed below. County and utility district boards are not in this tool yet.", "Abajo aparecen su representante y senador estatales. Las juntas del condado y de los distritos de servicios todavía no están en esta herramienta.")}</p></div>`;
+      + `</ul><p>${T("Your state representative and senator are listed below.", "Abajo aparecen su representante y senador estatales.")}</p><div id="who"></div></div>`;
   }
   $("facts").innerHTML = h;
+  if (!r.inCity) outside(lat, lon);
   const to = [];
   // Council members only for spots inside full-service city limits, where the city runs the sewers.
   for (const m of r.inCity ? reps.council : []) to.push({ level: "council", district: reps.councilDistrict, ...m, tag: m.seat.startsWith("At") ? m.seat : `${T("District", "Distrito")} ${m.seat}` });

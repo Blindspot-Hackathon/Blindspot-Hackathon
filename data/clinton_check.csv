@@ -13,6 +13,6 @@ radius_km,year,months,overflows,station_or_power,blockage,pipe_failure,wet_weath
 1.5,2021,Apr-Dec,14,0,7,5,2,0,2,2,11
 1.5,2022,Jan-Dec,9,0,6,3,0,0,1,0,6
 1.5,2023,Jan-Dec,23,0,14,4,5,0,4,3,18
-1.5,2024,Jan-Dec,39,3,28,8,0,0,2,0,31
+1.5,2024,Jan-Dec,41,3,30,8,0,0,2,0,33
 1.5,2025,Jan-Dec,39,0,32,7,0,0,6,0,31
 1.5,2026,Jan-Oct,29,0,13,13,3,0,2,2,27
