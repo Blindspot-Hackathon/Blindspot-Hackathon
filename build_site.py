@@ -43,7 +43,7 @@ def markdown(path):
             out.append(f"<p>{inline(line)}</p>")
     return "".join(out) + ("</ul>" if in_list else "")
 
-STATION = ("PUMP/LIFT STATION", "POWER OUTAGE")   # causes a station project could plausibly change
+STATION_CAUSES = ("PUMP/LIFT STATION", "POWER OUTAGE")   # causes a station project could plausibly change
 MIN_EVENTS = 10   # fewer than this, both windows together, is not compared
 
 def causes(stations, done, days):
@@ -58,8 +58,8 @@ def causes(stations, done, days):
                 before[c] += 1
             elif done < d <= done + span:
                 after[c] += 1
-    b = sum(n for c, n in before.items() if c.startswith(STATION))
-    a = sum(n for c, n in after.items() if c.startswith(STATION))
+    b = sum(n for c, n in before.items() if c.startswith(STATION_CAUSES))
+    a = sum(n for c, n in after.items() if c.startswith(STATION_CAUSES))
     verdict = ("Too few to compare." if a + b < MIN_EVENTS else
                "Small counts: read with care.")
     names = sorted(set(before) | set(after), key=lambda c: -(before[c] + after[c]))
@@ -70,6 +70,31 @@ rows = read("data/joined.csv")
 urls = {r["source_file"]: r["url"] for r in read("data/sources.csv")} if os.path.exists("data/sources.csv") else {}
 projects = read("projects.csv")
 ba = read("data/before_after.csv")
+placebo = read("data/placebo.csv")
+
+STATION = re.compile(r"pump|lift|wet ?well|power|mechanic|electric", re.I)
+details = {(r["sso_id"], r["date"], r["address"]): r["structure_cause_raw"] for r in read("data/overflows.csv")}
+
+def station_note(pid):
+    p = next(x for x in projects if x["project_id"] == pid)
+    done, group = date.fromisoformat(p["completion_date"]), set(p["ls_names"].split(";"))
+    span = timedelta(int([x for x in placebo if x["project_id"] == pid][-1]["window_days"]))
+    counts = []
+    for a, b in ((done - span, done - timedelta(1)), (done + timedelta(1), done + span)):
+        mine = [r for r in rows if r["area"] in group and a <= date.fromisoformat(r["date"]) <= b]
+        counts.append(sum(bool(STATION.search(details[(r["sso_id"], r["date"], r["address"])])) for r in mine))
+    return (f"<p><b>Attributed to a pump, lift station or power problem: {counts[0]} before, {counts[1]} after.</b> "
+            "Most overflows in a station's area come from grease, rags or damaged pipes, which station work may not target. "
+            "These counts therefore do not test whether the station work succeeded.</p>")
+
+def check(pid):
+    r = [x for x in placebo if x["project_id"] == pid][-1]
+    share = float(r["share_of_random_groups_as_extreme"])
+    word = "rose" if int(r["after"]) >= int(r["before"]) else "fell"
+    verdict = "This change is unusual." if share < 0.05 else "This change could easily be ordinary variation."
+    often = "Fewer than 1 in 1,000" if share < 0.001 else f"{share:.0%}"
+    return station_note(pid) + (f"<p><b>{verdict}</b> {often} of random groups of other stations {word} at least this much. "
+            f"Counting only overflows with a calculated volume: {r['before_with_volume']} before, {r['after_with_volume']} after.</p>")
 
 by_area = defaultdict(list)
 for r in rows:
@@ -103,6 +128,12 @@ def ranked(col):
         [(r["address"], r["count"], f"{float(r['gallons']):,.0f}", r["rank_by_count"], r["rank_by_gallons"])
          for r in sorted(rank, key=lambda r: int(r[col]))[:10]])
 
+by_address = defaultdict(list)
+for r in rows:
+    by_address[" ".join(r["address"].upper().split())].append(r)
+addresses = [[a, len(v), [[e["date"], e["source_file"], e["page"]] for e in sorted(v, key=lambda e: e["date"], reverse=True)[:3]]]
+             for a, v in sorted(by_address.items(), key=lambda i: -len(i[1]))]
+
 cards = []
 for p in projects:
     mine = [b for b in ba if b["project_id"] == p["project_id"]]
@@ -116,8 +147,8 @@ for p in projects:
     cards.append(head + f"<p>Stations: {escape(p['ls_names'].replace(';', '; '))}.{note}</p>"
         f"<p class='big'>Overflows in these areas: <b>{add('before', 'overflows_in_area')} before, "
         f"{add('after', 'overflows_in_area')} after</b>. All other areas: {add('before', 'overflows_elsewhere')} before, "
-        f"{add('after', 'overflows_elsewhere')} after.</p>"
-        f"<p>Each window is {mine[0]['months']} months. A wet day had at least 0.5 inches over it and the two days before.</p>"
+        f"{add('after', 'overflows_elsewhere')} after.</p>" + check(p["project_id"]) +
+        f"<p><a href='project-{p['project_id']}.html'>Monthly chart and every overflow</a></p><p>Each window is {mine[0]['months']} months. A wet day had at least 0.5 inches over it and the two days before.</p>"
         + causes(set(p["ls_names"].split(";")), date.fromisoformat(p["completion_date"]),
                  sum(int(b["days"]) for b in mine if b["period"] == "before"))
         + table(["Period", "Days", "Count of days", "In these areas", "Elsewhere"],
@@ -131,14 +162,21 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 .big{font-size:18px}.stat{font-size:40px;font-weight:700}@media print{#map{display:none}h3{break-after:avoid}tr{break-inside:avoid}}</style></head><body>
 <h1>Houston sewage overflows: did the fixes follow through?</h1>
 <p>Every overflow in the city's monthly consent decree reports, April 2021 to October 2026.</p>
+<p><a href="brief.html">One-page printable summary</a></p>
 <p><span class="stat">@TOTAL@</span> overflows. <span class="stat">@ZPCT@</span> have no calculated volume.</p>
 <p>The city reports 0 gallons when it saw evidence of an overflow but none was active, so volume could not be calculated. A 0 is not a measurement of zero.</p>
 @YEARS@
 @WHY@
 <h2>Map</h2><p>Darker areas had more overflows. Blue outlines are stations in a completed project. Click an area.</p><div id="map"></div>
-<h2>Completed projects, before and after</h2>
+<h2>Search an address or street</h2>
+<input id="q" type="search" placeholder="For example: CAPITOL" style="font:inherit;padding:8px;width:100%;box-sizing:border-box">
+<div id="hits"></div>
+<h2>Side view: overflows near completed projects</h2>
+<p>Dates are those in the city's "Completion Timeframe" column, marked complete. We have not confirmed that they are the days work finished.</p>
 <p><b>A change after a project does not show that the project caused it.</b> Other work, weather and reporting practice may differ between windows.</p>
 @CARDS@
+<h2>How the comparison was tested</h2>
+<p>For each project we drew 5,000 random groups of other stations with a similar number of overflows beforehand and compared their change over the same dates. Three projects were tested. This does not show cause.</p>
 <h2>Ranking by gallons hides repeat overflows</h2>
 <p>Gallons only include overflows where a volume was calculated.</p>
 <h3>Most overflows</h3>@BYCOUNT@<h3>Most reported gallons</h3>@BYGAL@
@@ -158,6 +196,12 @@ const color=n=>n>100?"#67000d":n>50?"#cb181d":n>20?"#fb6a4a":n>5?"#fcae91":"#fee
 L.geoJSON(GEO,{style:f=>({fillColor:color(f.properties.n),fillOpacity:.65,color:f.properties.project?"#0645ad":"#777",weight:f.properties.project?3:.5}),
 onEachFeature:(f,l)=>{const p=f.properties;l.bindPopup(`<b>${esc(p.name)}</b>${p.project?" ("+esc(p.project)+")":""}<br>${p.n} overflows, ${p.zero} with no calculated volume<br><br>Latest:<br>`+
 p.recent.map(([d,a,g,file,pg])=>`${esc(d)} ${esc(a)}, ${Number(g)?esc(Number(g))+" gal":"not calculated"} (<a target="_blank" href="${esc(URLS[file]?URLS[file]+"#page="+pg:CITY)}">report p.${esc(pg)}</a>)`).join("<br>"),{maxWidth:420})}}).addTo(map);
+const ADDR=@ADDR@;
+document.getElementById("q").addEventListener("input",e=>{const q=e.target.value.trim().toUpperCase(),out=document.getElementById("hits");
+if(q.length<3){out.textContent="";return}
+const found=ADDR.filter(a=>a[0].includes(q));
+out.innerHTML=`<p>${found.length} matching addresses${found.length>25?", showing 25":""}.</p>`+found.slice(0,25).map(([a,n,recent])=>`<p><b>${esc(a)}</b>: ${n} overflows. Latest: `+
+recent.map(([d,file,pg])=>`<a target="_blank" href="${esc(URLS[file]?URLS[file]+"#page="+pg:CITY)}">${esc(d)}</a>`).join(", ")+"</p>").join("")});
 </script></body></html>"""
 
 def js(value):
@@ -169,9 +213,77 @@ for key, value in {
     "@CARDS@": "".join(cards), "@BYCOUNT@": ranked("rank_by_count"), "@BYGAL@": ranked("rank_by_gallons"),
     "@WHY@": markdown("docs/importance.md"),
     "@PLACED@": f"{sum(bool(r['area']) for r in rows):,}", "@REPO@": REPO, "@CITY@": CITY,
+    "@ADDR@": js(addresses),
     "@GEO@": js({"type": "FeatureCollection", "features": features}), "@URLS@": js(urls),
 }.items():
     page = page.replace(key, value)
 os.makedirs("docs", exist_ok=True)
 open("docs/index.html", "w", encoding="utf-8").write(page)
 print(len(features), "areas,", len(page) // 1024, "KB")
+
+# one page per compared project, and a printable brief
+STYLE = ("<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+         "<style>body{font:15px/1.45 system-ui,sans-serif;max-width:860px;margin:auto;padding:16px;color:#1b1b1b}"
+         "table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:3px 8px;text-align:left}"
+         "svg{width:100%;height:auto}@media print{body{font-size:12px;padding:0}a{color:#000}}</style>")
+
+def link(e):
+    url = urls.get(e["source_file"])
+    return f"<a href='{escape(url)}#page={e['page']}'>report p.{e['page']}</a>" if url else escape(f"{e['source_file']} p.{e['page']}")
+
+MONTHS = [f"{y}-{m:02d}" for y in range(2021, 2027) for m in range(1, 13) if "2021-04" <= f"{y}-{m:02d}" <= "2026-10"]
+
+def chart(events, done):
+    counts = Counter(e["date"][:7] for e in events)
+    top_n, w = max(counts.values()), 800 / len(MONTHS)
+    bars = "".join(f"<rect x='{i * w:.1f}' y='{150 - counts[m] * 140 / top_n:.1f}' width='{w - 2:.1f}' "
+                   f"height='{counts[m] * 140 / top_n:.1f}' fill='{'#cb181d' if m > done[:7] else '#777'}'>"
+                   f"<title>{m}: {counts[m]}</title></rect>" for i, m in enumerate(MONTHS))
+    x = (MONTHS.index(done[:7]) + 0.5) * w
+    years = "".join(f"<text x='{MONTHS.index(f'{y}-01') * w:.1f}' y='168' font-size='12'>{y}</text>" for y in range(2022, 2027))
+    return (f"<svg viewBox='0 0 800 175' role='img' aria-label='Overflows per month'>{bars}{years}"
+            f"<line x1='{x:.1f}' x2='{x:.1f}' y1='0' y2='150' stroke='#0645ad' stroke-width='2' stroke-dasharray='5 4'/>"
+            f"<text x='0' y='12' font-size='12'>Tallest bar: {top_n}</text></svg>")
+
+for p in projects:
+    pid, group = p["project_id"], {n for n in p["ls_names"].split(";") if n}
+    events = sorted((r for r in rows if r["area"] in group), key=lambda r: r["date"], reverse=True)
+    if not events:
+        continue
+    body = (f"<title>{pid} overflows</title>{STYLE}<p><a href='index.html'>Back to the map</a></p>"
+            f"<h1>{pid}: reported complete {p['completion_date']}</h1><p>Stations: {escape('; '.join(sorted(group)))}.</p>"
+            + check(pid) + "<h2>Overflows per month</h2><p>The dashed line marks the reported completion. Red bars are later months. "
+            "A change does not show that the project caused it.</p>" + chart(events, p["completion_date"])
+            + "<h2>Every overflow in these areas</h2>"
+            + "<table><tr><th>Date</th><th>Address</th><th>Cause</th><th>Gallons</th><th>Source</th></tr>"
+            + "".join(f"<tr><td>{e['date']}</td><td>{escape(e['address'])}</td><td>{escape(e['cause'])}</td>"
+                      f"<td>{'not calculated' if e['zero_flag'] == '1' else escape(e['gallons'])}</td><td>{link(e)}</td></tr>" for e in events)
+            + "</table>")
+    open(f"docs/project-{pid}.html", "w", encoding="utf-8").write("<!doctype html>" + body)
+
+summary = []
+for p in projects:
+    got = [x for x in placebo if x["project_id"] == p["project_id"]]
+    if not got:
+        summary.append((p["project_id"], p["completion_date"], "not compared: stations not on city map", "", ""))
+        continue
+    x = got[-1]
+    share = float(x["share_of_random_groups_as_extreme"])
+    summary.append((p["project_id"], p["completion_date"], f"{x['before']} to {x['after']}",
+                    f"{round(int(x['window_days']) / 30.44)} months each side", "under 0.1%" if share < 0.001 else f"{share:.0%}"))
+brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}"
+         "<h1>Houston sewage overflows: follow-through summary</h1>"
+         f"<p>{total:,} overflows in the city's monthly reports, April 2021 to October 2026. {zero / total:.1%} have no calculated volume.</p>"
+         "<h2>Completed projects</h2>"
+         + table(["Project", "Reported complete", "Overflows before and after", "Window", "Random groups as extreme"], summary)
+         + "<p>A small share means the change is unusual compared with other stations. It does not show what caused it. None of the overflows around the LS-06 stations was attributed to a pump, lift station or power problem, so these counts do not test whether that work succeeded.</p>"
+         "<h2>Questions to ask the city</h2><ul>"
+         "<li>What explains the rise in pipe and blockage overflows around the LS-06 stations after February 2025?</li>"
+         "<li>What checks confirm that a completed project reduced overflows?</li>"
+         "<li>Why has the share of overflows with no calculated volume risen since 2021?</li></ul>"
+         "<h2>Limits</h2><ul><li>Some listed stations are not on the city boundary map.</li>"
+         f"<li>{sum(not r['area'] for r in rows):,} overflows could not be placed in a station area.</li>"
+         "<li>Counts are reported overflows. Reporting practice may change.</li></ul>"
+         f"<p>Data and code: <a href='{REPO}'>{REPO}</a></p>")
+open("docs/brief.html", "w", encoding="utf-8").write("<!doctype html>" + brief)
+print("project pages and brief written")
