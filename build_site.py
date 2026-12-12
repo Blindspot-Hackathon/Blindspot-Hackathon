@@ -3,6 +3,11 @@ import csv, json, os, re
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from html import escape
+from math import log10
+
+import repeat as repeat_mod
+from analyze import WET_INCHES, contains as in_geom
+from stations import group as cause_group
 
 CITY = "https://www.houstonpublicworks.org/wastewater-cd"
 REPO = "https://github.com/miheerparasnis-max/Blindspot-Hackathon"
@@ -23,12 +28,17 @@ def table(head, rows):
     b = "".join("<tr>" + "".join(f"<td>{escape(str(c))}</td>" for c in r) + "</tr>" for r in rows)
     return f"<table><tr>{h}</tr>{b}</table>"
 
-def markdown(path):
-    """Headings, bullets, paragraphs and links only: enough for docs/importance.md."""
+def markdown(path, skip=()):
+    """Headings, bullets, paragraphs and links only: enough for docs/importance.md. Sections named in skip are left out."""
     def inline(t):
         return re.sub(r"(https?://[^\s)<]+)", r'<a href="\1">\1</a>', escape(t, quote=False))
     out, in_list = [], False
+    skipping = False
     for line in open(path, encoding="utf-8").read().splitlines():
+        if line.startswith("#"):
+            skipping = line.lstrip("# ").strip() in skip
+        if skipping:
+            continue
         bullet = line.startswith("- ")
         if in_list and not bullet:
             out.append("</ul>")
@@ -111,6 +121,7 @@ for f in json.load(open("data/boundaries.geojson"))["features"]:
     features.append({"type": "Feature",
         "geometry": {"type": "MultiPolygon", "coordinates": [[simplify(r) for r in p] for p in polys]},
         "properties": {"name": name, "n": len(ev), "zero": sum(e["zero_flag"] == "1" for e in ev),
+            "g": round(sum(float(e["gallons"] or 0) for e in ev)),
             "project": in_project.get(name, ""),
             "recent": [[e["date"], e["address"], e["gallons"], e["source_file"], e["page"]]
                        for e in sorted(ev, key=lambda e: e["date"], reverse=True)[:5]]}})
@@ -130,7 +141,8 @@ def ranked(col):
 by_address = defaultdict(list)
 for r in rows:
     by_address[" ".join(r["address"].upper().split())].append(r)
-addresses = [[a, len(v), [[e["date"], e["source_file"], e["page"]] for e in sorted(v, key=lambda e: e["date"], reverse=True)[:3]]]
+addresses = [[a, len(v), [[e["date"], e["source_file"], e["page"]] for e in sorted(v, key=lambda e: e["date"], reverse=True)[:3]],
+              float(v[0]["lat"]) if v[0]["lat"] else None, float(v[0]["lon"]) if v[0]["lon"] else None]
              for a, v in sorted(by_address.items(), key=lambda i: -len(i[1]))]
 
 cards = []
@@ -153,62 +165,7 @@ for p in projects:
         + table(["Period", "Days", "Count of days", "In these areas", "Elsewhere"],
                 [(b["period"], b["day_type"], b["days"], b["overflows_in_area"], b["overflows_elsewhere"]) for b in mine]))
 
-page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Houston sewage overflows: did the fixes follow through?</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:900px;margin:auto;padding:16px;color:#1b1b1b}
-#map{height:520px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}
-.big{font-size:18px}.stat{font-size:40px;font-weight:700}@media print{#map{display:none}h3{break-after:avoid}tr{break-inside:avoid}}@media(max-width:700px){table{display:block;overflow-x:auto;font-size:13px}}</style></head><body>
-<h1>Houston sewage overflows: did the fixes follow through?</h1>
-<p>Every overflow in the city's monthly consent decree reports, April 2021 to October 2026.</p>
-<p><a href="check.html"><b>Check my block</b></a> · <a href="city.html">Every census tract</a> · <a href="ledger.html">Promise ledger</a> · <a href="brief.html">One-page printable summary</a></p>
-<p><span class="stat">@TOTAL@</span> overflows. <span class="stat">@ZPCT@</span> have no calculated volume.</p>
-<p>The city reports 0 gallons when it saw evidence of an overflow but none was active, so volume could not be calculated. A 0 is not a measurement of zero.</p>
-@YEARS@
-@WHY@
-<h2>The promise ledger</h2>
-@LEDGER@
-<h2>Map</h2><p>Darker areas had more overflows. Blue outlines are stations in a completed project. Click an area.</p><div id="map"></div>
-<h2>Search an address or street</h2>
-<input id="q" type="search" placeholder="For example: CAPITOL" style="font:inherit;padding:8px;width:100%;box-sizing:border-box">
-<div id="hits"></div>
-<h2>Side view: overflows near completed projects</h2>
-<p>Dates are those in the city's "Completion Timeframe" column, marked complete. We have not confirmed that they are the days work finished.</p>
-<p><b>A change after a project does not show that the project caused it.</b> Other work, weather and reporting practice may differ between windows.</p>
-@CARDS@
-<h2>How the comparison was tested</h2>
-<p>For each project we drew 5,000 random groups of other stations with a similar number of overflows beforehand and compared their change over the same dates. Several projects were tested, so one unusual result could arise by chance. This does not show cause.</p>
-<h2>Ranking by gallons hides repeat overflows</h2>
-<p>Gallons only include overflows where a volume was calculated.</p>
-<h3>Most overflows</h3>@BYCOUNT@<h3>Most reported gallons</h3>@BYGAL@
-<h2>Capacity areas still waiting</h2>
-@AREAS@
-<h2>Where it may happen again</h2>
-@WATCH@
-<h2>Data, sources and limits</h2>
-<ul><li><a href="@REPO@/blob/main/data/overflows.csv">Download the dataset</a>. Each row names its source PDF and page.</li>
-<li>Source: <a href="@CITY@">Houston Public Works monthly SSO reports and annual report</a>; city Lift Station Boundaries map; US Census geocoder; NOAA daily rainfall.</li>
-<li>@PLACED@ of @TOTAL@ overflows were placed inside a lift station boundary. The rest are counted in totals but not in any area.</li>
-<li>Bayou City Waterkeeper has <a href="https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/">mapped Houston overflows</a> against income and race.</li>
-<li>Our data does not measure health effects, and we make no claim about legal compliance.</li></ul>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script>
-const GEO=@GEO@, URLS=@URLS@, CITY="@CITY@";
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const map=L.map("map").setView([29.76,-95.37],10);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
-const color=n=>n>100?"#67000d":n>50?"#cb181d":n>20?"#fb6a4a":n>5?"#fcae91":"#fee5d9";
-L.geoJSON(GEO,{style:f=>({fillColor:color(f.properties.n),fillOpacity:.65,color:f.properties.project?"#0645ad":"#777",weight:f.properties.project?3:.5}),
-onEachFeature:(f,l)=>{const p=f.properties;l.bindPopup(`<b>${esc(p.name)}</b>${p.project?" ("+esc(p.project)+")":""}<br>${p.n} overflows, ${p.zero} with no calculated volume<br><br>Latest:<br>`+
-p.recent.map(([d,a,g,file,pg])=>`${esc(d)} ${esc(a)}, ${Number(g)?esc(Number(g))+" gal":"not calculated"} (<a target="_blank" href="${esc(URLS[file]?URLS[file]+"#page="+pg:CITY)}">report p.${esc(pg)}</a>)`).join("<br>"),{maxWidth:420})}}).addTo(map);
-L.geoJSON(@CDGEO@,{style:{color:"#e66100",weight:3,fill:false},interactive:false}).addTo(map);
-const ADDR=@ADDR@;
-document.getElementById("q").addEventListener("input",e=>{const q=e.target.value.trim().toUpperCase(),out=document.getElementById("hits");
-if(q.length<3){out.textContent="";return}
-const found=ADDR.filter(a=>a[0].includes(q));
-out.innerHTML=`<p>${found.length} matching addresses${found.length>25?", showing 25":""}.</p>`+found.slice(0,25).map(([a,n,recent])=>`<p><b>${esc(a)}</b>: ${n} overflows. Latest: `+
-recent.map(([d,file,pg])=>`<a target="_blank" href="${esc(URLS[file]?URLS[file]+"#page="+pg:CITY)}">${esc(d)}</a>`).join(", ")+"</p>").join("")});
-</script></body></html>"""
+page = open("index_template.html", encoding="utf-8").read()
 
 def js(value):
     return json.dumps(value, separators=(",", ":")).replace("</", "<\\/")
@@ -284,6 +241,169 @@ areas_html = (f"<p>The city's FY2026 annual report lists these areas as having a
             [(a["area"], a["status_fy2026"], a["overflows"], a["wet_weather"], a["overflows_last_12_months"]) for a in areas]))
 area_geo = json.load(open("data/cd_areas.geojson"))
 
+
+# data for the "check a place" tool and the map controls
+CAUSE_GROUPS = ["station_or_power", "blockage", "pipe_failure", "wet_weather", "other"]
+
+def went(raw):
+    """The city's Flow Location field: 0 contained on site, 1 storm sewer, 2 bayou/ditch/within 5 ft, 3 not stated."""
+    for cell in raw.split(" | "):
+        c = cell.lower().strip()
+        if "not contained" in c:
+            return 1
+        if "contained" in c:
+            return 0
+        if "within 5" in c or "bayou/surface" in c or c == "drainage ditch":
+            return 2
+        if c.startswith("storm sewer") or ("cross" in c and "connection" in c):
+            return 1
+    return 3
+
+raw_of = {(r["sso_id"], r["date"], r["address"]): r["raw"] for r in read("data/overflows.csv")}
+went_all = Counter(went(raw_of[(r["sso_id"], r["date"], r["address"])]) for r in rows)
+first_m, last_m = min(r["date"][:7] for r in rows), max(r["date"][:7] for r in rows)
+TMONTHS, (yy, mm) = [], (int(first_m[:4]), int(first_m[5:]))
+while f"{yy}-{mm:02d}" <= last_m:
+    TMONTHS.append(f"{yy}-{mm:02d}")
+    yy, mm = (yy + 1, 1) if mm == 12 else (yy, mm + 1)
+month_i = {m: i for i, m in enumerate(TMONTHS)}
+src_files = sorted({r["source_file"] for r in rows})
+src_i = {f: i for i, f in enumerate(src_files)}
+paddr, paddr_i, pcause, pcause_i, pts = [], {}, [], {}, []
+for r in rows:
+    if not r["lat"]:
+        continue
+    k = (r["sso_id"], r["date"], r["address"])
+    a, c = " ".join(r["address"].split()), " ".join(r["cause"].split())
+    if a not in paddr_i:
+        paddr_i[a] = len(paddr)
+        paddr.append(a)
+    if c not in pcause_i:
+        pcause_i[c] = len(pcause)
+        pcause.append(c)
+    gal = -2 if r["gallons"] == "" else -1 if r["zero_flag"] == "1" else round(float(r["gallons"]))
+    pts.append([round(float(r["lat"]), 5), round(float(r["lon"]), 5), month_i[r["date"][:7]],
+                CAUSE_GROUPS.index(cause_group(r["cause"], details[k].split(" / ")[0])), went(raw_of[k]),
+                gal, src_i[r["source_file"]], int(r["page"]), paddr_i[a], int(r["date"][8:]), pcause_i[c]])
+
+compared = {x["project_id"] for x in placebo}
+ledger_by = {p["project_id"]: p for p in ledger}
+area_proj = defaultdict(list)
+for r in read("station_map.csv"):
+    p = ledger_by.get(r["project_id"])
+    if r["name_on_map"] and p:
+        src = annual.get(p["latest_source_file"])
+        area_proj[r["name_on_map"]].append([p["project_id"], project_name(p), p["status"], p["latest_listed_date"],
+            p["months_after_deadline"], f"{src}#page={p['latest_page']}" if src else "", p["project_id"] in compared])
+
+loc = {r["address"]: (float(r["lat"]), float(r["lon"])) for r in read("data/locations.csv") if r["lat"]}
+top_places = [[int(r["rank_by_count"]), int(r["rank_by_gallons"]), r["address"], *loc.get(r["address"], (None, None)),
+               int(r["count"]), round(float(r["gallons"]))] for r in rank]
+watch_pts = [[int(w["rank"]), w["address"], *loc.get(w["address"], (None, None)), int(w["overflows_all"]),
+              int(w["overflows_last_12_months"])] for w in read("data/watchlist.csv")]
+
+def busiest(test):
+    c = Counter(" ".join(r["address"].split()) for r in rows if r["lat"] and test(r))
+    a = c.most_common(1)[0][0]
+    r = next(r for r in rows if " ".join(r["address"].split()) == a and r["lat"])
+    return a, c[a], float(r["lat"]), float(r["lon"])
+
+suggest = []
+by_count = sorted(rank, key=lambda r: int(r["rank_by_count"]))
+for r in by_count[:2]:
+    if r["address"] in loc:
+        suggest.append([r["address"].title(), f"#{r['rank_by_count']} by number of overflows ({r['count']}), "
+                        f"#{int(r['rank_by_gallons']):,} by reported gallons", *loc[r["address"]]])
+ls06 = next((p for p in projects if p["project_id"] == "LS-06"), None)
+if ls06:
+    names = set(ls06["ls_names"].split(";"))
+    a, n, la, lo = busiest(lambda r: r["area"] in names)
+    suggest.append([f"Around the LS-06 stations", f"Listed complete {ls06['completion_date']}. Overflows nearby did not fall. "
+                    f"Busiest address: {a.title()} ({n})", la, lo])
+area1 = [f["geometry"] for f in area_geo["features"] if f["properties"]["CDAREANAME"] == "Area 1"]
+if area1:
+    a, n, la, lo = busiest(lambda r: any(in_geom(g, float(r["lon"]), float(r["lat"])) for g in area1))
+    suggest.append(["Capacity Area 1", f"Project in design, no approved deadline. Busiest address: {a.title()} ({n})", la, lo])
+
+validation = read("data/validation.csv")
+total_problems = {r["source_file"] for r in validation if r["check"] in ("no_total", "total_mismatch")}
+other_issues = [r for r in validation if r["check"] not in ("no_total", "total_mismatch")]
+spot = read("data/spot_check.csv")
+spot_ok = sum(all(r[k] == "1" for k in ("id_ok", "address_ok", "date_ok", "gallons_ok")) for r in spot)
+with_point = sum(bool(r["lat"]) for r in rows)
+placed = sum(bool(r["area"]) for r in rows)
+n_ledger_rows = len(read("data/ledger_rows.csv"))
+
+
+# deadline slip timeline: one row per project listed as finished late
+
+def slip_svg(items):
+    def points(h):
+        out = []
+        for part in h.split(" > "):
+            fy, d = (x.strip() for x in part.split(":", 1))
+            out.append((fy, d, date.fromisoformat(d) if len(d) == 10 else date(int(d), 12, 31)))
+        return out
+    rows_ = [(p, points(p["date_history"])) for p in items]
+    lo = date(min(d.year for _, ps in rows_ for *_, d in ps), 1, 1)
+    hi = date(max(d.year for _, ps in rows_ for *_, d in ps) + 1, 1, 1)
+    W, L, RW, top, step = 900, 70, 150, 34, 38
+    x = lambda d: L + (d - lo).days / (hi - lo).days * (W - L - RW)
+    H = top + step * len(rows_) + 10
+    s = [f"<svg class='slip' viewBox='0 0 {W} {H}' role='img' aria-label='How each late project deadline moved across annual reports'>"]
+    for y in range(lo.year, hi.year + 1):
+        xx = x(date(y, 1, 1))
+        s.append(f"<line x1='{xx:.1f}' x2='{xx:.1f}' y1='{top - 14}' y2='{H - 6}' stroke='#d6cebd'/>"
+                 f"<text x='{xx + 4:.1f}' y='{top - 18}' font-size='12' fill='#5d5a52' font-family='IBM Plex Mono,monospace'>{y}</text>")
+    for i, (p, ps) in enumerate(rows_):
+        cy = top + 14 + i * step
+        s.append(f"<g class='row'><text x='0' y='{cy + 4}' font-size='14' font-weight='600'>{p['project_id']}</text>")
+        s.append(f"<line x1='{x(ps[0][2]):.1f}' x2='{x(ps[-1][2]):.1f}' y1='{cy}' y2='{cy}' stroke='#b5651d' stroke-width='3'/>")
+        for j, (fy, d, dd) in enumerate(ps):
+            last = j == len(ps) - 1
+            fill = "#1a1a17" if last else ("#f3efe6" if j == 0 else "#b5651d")
+            s.append(f"<circle cx='{x(dd):.1f}' cy='{cy}' r='{7 if last or j == 0 else 5}' fill='{fill}' stroke='#1a1a17' stroke-width='2'>"
+                     f"<title>{fy} report: {d}{' (listed complete)' if last else ''}</title></circle>")
+        s.append(f"<text x='{W - RW + 12}' y='{cy + 4}' font-size='13' fill='#7a3e0e' font-weight='600'>+{p['months_after_deadline']} month{'' if p['months_after_deadline'] == '1' else 's'}</text></g>")
+    s.append("</svg>")
+    key = ("<p class='sub' style='font-size:13px;color:#5d5a52'>Open circle: first deadline shown. Orange: a later report's date. "
+           "Black: the date listed as complete.</p>")
+    return "".join(s) + key
+
+# slopegraph: rank by count (left) against rank by gallons (right, log scale)
+def slope_svg(rank, n=15):
+    top_ = sorted(rank, key=lambda r: int(r["rank_by_count"]))[:n]
+    worst = max(int(r["rank_by_gallons"]) for r in rank)
+    W, H, pad = 900, 560, 34
+    xl, xr = 330, 640
+    yl = lambda i: pad + i * (H - 2 * pad) / (n - 1)
+    yr = lambda g: pad + log10(g) / log10(worst) * (H - 2 * pad)
+    s = [f"<svg class='slope' viewBox='0 0 {W} {H}' role='img' aria-label='Top {n} places by number of overflows and their rank by gallons'>",
+         f"<text x='{xl}' y='16' font-size='12' text-anchor='end' fill='#5d5a52' font-family='IBM Plex Mono,monospace'>RANK BY NUMBER OF OVERFLOWS</text>",
+         f"<text x='{xr}' y='16' font-size='12' fill='#5d5a52' font-family='IBM Plex Mono,monospace'>RANK BY REPORTED GALLONS</text>"]
+    for g in (1, 10, 100, 1000):
+        if g <= worst:
+            s.append(f"<line x1='{xr}' x2='{xr + 8}' y1='{yr(g):.1f}' y2='{yr(g):.1f}' stroke='#5d5a52'/>"
+                     f"<text x='{xr + 12}' y='{yr(g) + 4:.1f}' font-size='11' fill='#5d5a52' font-family='IBM Plex Mono,monospace'>#{g:,}</text>")
+    s.append(f"<line x1='{xr}' x2='{xr}' y1='{pad}' y2='{H - pad}' stroke='#1a1a17'/>")
+    for i, r in enumerate(top_):
+        g = int(r["rank_by_gallons"])
+        col = "#b5651d" if g > 100 else "#1a1a17"
+        s.append(f"<g class='row'><title>{escape(r['address'])}: {r['count']} overflows, {float(r['gallons']):,.0f} gallons recorded. "
+                 f"#{r['rank_by_count']} by count, #{g:,} by gallons</title>"
+                 f"<text x='{xl - 12}' y='{yl(i) + 4:.1f}' font-size='13' text-anchor='end'>#{r['rank_by_count']} {escape(r['address'].title())} "
+                 f"<tspan fill='#5d5a52'>({r['count']})</tspan></text>"
+                 f"<line x1='{xl}' x2='{xr}' y1='{yl(i):.1f}' y2='{yr(g):.1f}' stroke='{col}' stroke-width='2'/>"
+                 f"<circle cx='{xl}' cy='{yl(i):.1f}' r='4' fill='#1a1a17'/><circle cx='{xr}' cy='{yr(g):.1f}' r='4' fill='{col}'/>"
+                 f"<text x='{xr + 60}' y='{yr(g) + 4:.1f}' font-size='12' fill='{col}' font-weight='600'>#{g:,}</text></g>")
+    s.append("</svg>")
+    dropped = sum(int(r["rank_by_gallons"]) > 100 for r in top_)
+    return (f"<p class='intro'><b>{dropped} of the {n} places with the most overflows rank below #100 by gallons.</b> "
+            "Orange lines fall outside the gallon top 100. Hover a line for the numbers.</p>" + "".join(s))
+
+watch_line = (f"Places were ranked using only overflows before {repeat_mod.TEST:%B %Y}. {test['hits_in_top']} of the top {test['top']} "
+              f"overflowed again in the next 12 months, against {float(test['base_rate']):.0%} of all known addresses.")
+
 for key, value in {
     "@AREAS@": areas_html, "@CDGEO@": js(area_geo),
     "@WATCH@": watch_html,
@@ -291,10 +411,19 @@ for key, value in {
     "@TOTAL@": f"{total:,}", "@ZPCT@": f"{zero / total:.1%}",
     "@YEARS@": table(["Year (2021 from April, 2026 to October)", "Overflows", "Volume not calculated", "Share"], year_rows),
     "@CARDS@": "".join(cards), "@BYCOUNT@": ranked("rank_by_count"), "@BYGAL@": ranked("rank_by_gallons"),
-    "@WHY@": markdown("docs/importance.md"),
-    "@PLACED@": f"{sum(bool(r['area']) for r in rows):,}", "@REPO@": REPO, "@CITY@": CITY,
+    "@WHY@": markdown("docs/importance.md", skip=("Who else works on this", "What we add")),  # both covered in the "Only here" section
+    "@PLACED@": f"{placed:,}", "@REPO@": REPO, "@CITY@": CITY,
     "@ADDR@": js(addresses),
     "@GEO@": js({"type": "FeatureCollection", "features": features}), "@URLS@": js(urls),
+    "@NREPORTS@": str(len(urls)), "@NOTKEPT@": f"{(went_all[1] + went_all[2]) / total:.0%}",
+    "@LATE@": str(len(late)), "@NLEDGER@": str(len(ledger)),
+    "@TOTALSOK@": f"{len(urls) - len(total_problems)} of {len(urls)}", "@SPOTOK@": f"{spot_ok} of {len(spot)}",
+    "@LEDGERROWS@": str(n_ledger_rows),
+    "@CDSTATUS@": js({a["area"]: a["status_fy2026"] for a in areas}), "@PTS@": js(pts), "@PADDR@": js(paddr),
+    "@PCAUSE@": js(pcause), "@SRC@": js(src_files), "@MONTHS@": js(TMONTHS), "@AREAPROJ@": js(area_proj),
+    "@TOP@": js(top_places), "@WATCHPTS@": js(watch_pts), "@SUGGEST@": js(suggest),
+    "@UNPLACED@": str(total - with_point),
+    "@NANNUAL@": str(len(annual)), "@WATCHLINE@": watch_line, "@SLIP@": slip_svg(late), "@SLOPE@": slope_svg(rank),
 }.items():
     page = page.replace(key, value)
 os.makedirs("docs", exist_ok=True)
@@ -325,6 +454,25 @@ def chart(events, done):
             f"<line x1='{x:.1f}' x2='{x:.1f}' y1='0' y2='150' stroke='#0645ad' stroke-width='2' stroke-dasharray='5 4'/>"
             f"<text x='0' y='12' font-size='12'>Tallest bar: {top_n}</text></svg>")
 
+
+def move_date(events, group, done):
+    """Slider: shift the completion month and recount 12 whole months each side, here and in all other areas."""
+    here = Counter(e["date"][:7] for e in events)
+    other = Counter(r["date"][:7] for r in rows if r["area"] and r["area"] not in group)
+    data = js({"m": MONTHS, "a": [here[m] for m in MONTHS], "e": [other[m] for m in MONTHS], "d": MONTHS.index(done[:7])})
+    return ("<h2>Move the date</h2><p>The city's completion date is unconfirmed. Drag it to see whether the change holds. "
+            "Each side counts 12 whole calendar months, not counting the completion month. A change that appears at only one date deserves suspicion.</p>"
+            "<p><input type='range' id='shift' min='-12' max='12' value='0' style='width:100%;max-width:520px' aria-label='Months to shift the completion date'> "
+            "<output id='shiftl' style='font-weight:600'></output></p><div id='shiftr' aria-live='polite' style='font-size:17px'></div>"
+            "<script>const S=" + data + ";const sum=(a,i,j)=>a.slice(Math.max(i,0),j).reduce((x,y)=>x+y,0);"
+            "const pct=(b,a)=>b?(a>=b?'+':'')+Math.round(100*(a-b)/b)+'%':'n/a';"
+            "function up(){const s=+document.getElementById('shift').value,d=S.d+s;"
+            "document.getElementById('shiftl').textContent=(s===0?'Date as listed: ':(s>0?s+' months later: ':-s+' months earlier: '))+S.m[Math.min(Math.max(d,0),S.m.length-1)];"
+            "const r=document.getElementById('shiftr');if(d-12<0||d+13>S.m.length){r.innerHTML='Not enough months of records on one side for this date.';return}"
+            "const b=sum(S.a,d-12,d),a=sum(S.a,d+1,d+13),eb=sum(S.e,d-12,d),ea=sum(S.e,d+1,d+13);"
+            "r.innerHTML=`<b>These areas: ${b} before, ${a} after (${pct(b,a)}).</b> All other areas: ${eb.toLocaleString()} before, ${ea.toLocaleString()} after (${pct(eb,ea)}).`}"
+            "document.getElementById('shift').addEventListener('input',up);up()</script>")
+
 for p in projects:
     pid, group = p["project_id"], {n for n in p["ls_names"].split(";") if n}
     events = sorted((r for r in rows if r["area"] in group), key=lambda r: r["date"], reverse=True)
@@ -334,6 +482,7 @@ for p in projects:
             f"<h1>{pid}: reported complete {p['completion_date']}</h1><p>Stations: {escape('; '.join(sorted(group)))}.</p>"
             + check(pid) + "<h2>Overflows per month</h2><p>The dashed line marks the reported completion. Red bars are later months. "
             "A change does not show that the project caused it.</p>" + chart(events, p["completion_date"])
+            + move_date(events, group, p["completion_date"])
             + "<h2>Every overflow in these areas</h2>"
             + "<table><tr><th>Date</th><th>Address</th><th>Cause</th><th>Gallons</th><th>Source</th></tr>"
             + "".join(f"<tr><td>{e['date']}</td><td>{escape(e['address'])}</td><td>{escape(e['cause'])}</td>"
@@ -370,9 +519,185 @@ brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}"
          "<h2>Limits</h2><ul><li>Some listed stations are not on the city boundary map.</li>"
          f"<li>{sum(not r['area'] for r in rows):,} overflows could not be placed in a station area.</li>"
          "<li>Counts are reported overflows. Reporting practice may change.</li></ul>"
-         f"<p>Data and code: <a href='{REPO}'>{REPO}</a></p>")
+         f"<p>Data and code: <a href='{REPO}'>{REPO}</a> · <a href='methods.html'>Methods and limits</a> · "
+         "<a href='resumen.html' lang='es'>Resumen en español</a></p>")
 open("docs/brief.html", "w", encoding="utf-8").write("<!doctype html>" + brief)
 print("project pages and brief written")
 
 open("docs/ledger.html", "w", encoding="utf-8").write("<!doctype html>" + ledger_page.replace("{STYLE}", STYLE))
 print("ledger page written")
+
+# methods and limits page, and a Spanish version of the brief. Numbers come from the CSVs.
+
+def ul(items):
+    return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+
+locations = Counter(r["match_status"] for r in read("data/locations.csv"))
+n_polygons = len(json.load(open("data/boundaries.geojson"))["features"])
+tested = sorted({x["project_id"] for x in placebo})
+not_mapped = [p["project_id"] for p in projects if not p["ls_names"]]
+clinton = {r["year"]: r for r in read("data/clinton_check.csv") if r["radius_km"] == "1.0"} if os.path.exists("data/clinton_check.csv") else {}
+DD = f"{REPO}/blob/main/docs/data_dictionary.md"
+
+methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}<p><a href='index.html'>Back to the map</a> · <a href='brief.html'>Summary</a></p>"
+    "<h1>Methods and limits</h1>"
+    "<p>How the dataset and every result on this site were built, how we checked them, and what they cannot show. "
+    f"All code and data are public: <a href='{REPO}'>{REPO}</a>. Run <code>python run_all.py</code> to rebuild everything from the city's files.</p>"
+
+    "<h2>Sources</h2>" + ul([
+        f"<a href='{CITY}'>Houston Public Works consent decree page</a>: {len(urls)} monthly overflow reports (April 2021 to October 2026) and "
+        f"{len(annual)} annual reports (FY2021 to FY2026). Links are read from the page, because file names are not consistent.",
+        f"City of Houston GIS: Lift Station Boundaries layer ({n_polygons} service areas) and consent decree capacity area outlines.",
+        "US Census Bureau batch geocoder, for street addresses.",
+        "NOAA daily rainfall at Bush Intercontinental and Hobby airports.",
+    ]) +
+
+    "<h2>Steps</h2>" + ul([
+        "<b>Overflows.</b> Each monthly PDF table is read with pdfplumber. Columns are found by position from the start date, so reports with and "
+        "without a permit column read the same way. Every row keeps its source file and page.",
+        f"<b>Validation.</b> For each report we compare our row count with the total the report states, check that dates fall in the report month, "
+        f"and that volumes are numbers. Mismatches are logged in <code>data/validation.csv</code>, not fixed silently. "
+        f"Row counts match the stated total in {len(urls) - len(total_problems)} of {len(urls)} reports. "
+        + (f"{len(other_issues)} other issue{'s' if len(other_issues) != 1 else ''} logged: "
+           + "; ".join(escape(f"{r['source_file']}: {r['check'].replace('_', ' ')} ({r['detail']})") for r in other_issues) + "."
+           if other_issues else "No other issues were logged."),
+        f"<b>Zero volumes.</b> {zero:,} of {total:,} overflows ({zero / total:.1%}) report 0 gallons. The reports say this means an overflow was seen "
+        "but was not active, so volume could not be calculated. We report how often this happens and never estimate the missing volume.",
+        f"<b>Where it went.</b> The city's Flow Location field, as printed, grouped into storm sewer ({went_all[1]:,}), bayou, ditch or "
+        f"within 5 ft of one ({went_all[2]:,}), and contained on site ({went_all[0]:,}). \"Storm Sewer - contained\" counts as contained on site.",
+        f"<b>Locations.</b> Addresses are geocoded with the Census batch geocoder, then retried with cleaned spellings and without a city. "
+        f"Of {sum(locations.values()):,} distinct addresses, {locations['match'] + locations.get('match_cleaned', 0):,} matched, "
+        f"{locations.get('match_no_city', 0):,} matched without a city and {locations['miss']:,} did not match. "
+        f"{with_point:,} of {total:,} overflows have a point, and {placed:,} fall inside a lift station service area.",
+        "<b>Service areas.</b> Each point is assigned to the city service area polygon that contains it. On December 12, 2026 we checked that no "
+        "overflow point falls inside two polygons.",
+        f"<b>Promise ledger.</b> Every numbered project in the six annual reports, one row per project per report ({n_ledger_rows} rows), "
+        "with the date or year each report listed. Deadlines are compared with the first deadline shown, allowing for extensions we found on file. "
+        "An automated check confirmed that every row's text appears on its cited page.",
+        "<b>Matching projects to the map.</b> <code>station_map.csv</code> is our hand-written list of how each station in the annual reports "
+        f"is spelled on the city map. Projects with stations we could not find are not compared ({', '.join(not_mapped)}).",
+        f"<b>Before and after.</b> For each completed project with an exact date, we count overflows in its stations' service areas over equal "
+        f"windows before and after the listed completion date: up to 24 months, and at least 12 months, each side. Days are split into wet and dry: "
+        f"a wet day had at least {WET_INCHES} inches of rain, averaged over the two airports, over that day and the two days before. "
+        "The same counts for all other service areas are shown beside each project.",
+        f"<b>Random-group test.</b> For each project we drew 5,000 random groups of other stations whose overflows before were within 15% of the "
+        f"project's, and asked how often their change was at least as large. {len(tested)} projects were tested, so one unusual result can arise "
+        "by chance. The draw uses a fixed seed, so reruns give the same result.",
+        "<b>Rankings.</b> Addresses ranked by number of overflows and by reported gallons, to show how much the gallon ranking leaves out.",
+        f"<b>Where it may happen again.</b> Addresses are scored by past overflows, recent ones weighted more. The weighting was chosen on "
+        f"{repeat_mod.TUNE:%B %Y} to {repeat_mod.TEST - timedelta(1):%B %Y} and tested on {repeat_mod.TEST:%B %Y} to "
+        f"{repeat_mod.END - timedelta(1):%B %Y}, which played no part in the choice.",
+        "<b>Capacity areas.</b> Overflows counted inside the city's consent decree capacity area outlines. Status text is copied from pages 24 and 25 "
+        "of the FY2026 annual report.",
+    ]) +
+
+    "<h2>How we checked it</h2>" + ul([
+        f"Report totals: our row count matches the total stated in {len(urls) - len(total_problems)} of {len(urls)} monthly reports.",
+        f"Spot check: {spot_ok} of {len(spot)} randomly chosen rows matched the text of their PDF page (<code>data/spot_check.csv</code>).",
+        f"Ledger: all {n_ledger_rows} rows matched the text of their cited annual report page.",
+        "Written numbers: <code>check_numbers.py</code> recomputes every number written by hand in the README and demo script and fails if any differ.",
+    ]) +
+
+    ("<h2>Cross-check with earlier work</h2>"
+     "<p>The CEA Engineers review for Bayou City Waterkeeper (May 2026) says a lift station improvement off Clinton Drive appears to have addressed "
+     "high-volume overflows near Woodland Park. The park lies in the CLINTON DRIVE #2 service area (LS-18, listed complete in 2021). Our records "
+     "start in April 2021, so there is no before period and we cannot test the claim. Within 1 km of the park, wet-weather overflows of at least "
+     "1,000 calculated gallons numbered "
+     + ", ".join(f"{clinton[y]['high_volume_wet_weather']} in {y}" + (f" ({clinton[y]['months']})" if clinton[y]["months"] != "Jan-Dec" else "")
+                 for y in sorted(clinton))
+     + ". Most overflows there since 2024 have no calculated volume, so these counts are likely too low.</p>" if clinton else "") +
+
+    "<h2>What this cannot show</h2>" + ul([
+        "That a project caused a rise or fall in overflows. Other work, weather and reporting practice can change between windows.",
+        "Whether station work succeeded. Few overflows are blamed on pumps, lift stations or power, so most changes in an area come from causes "
+        "station work may not target.",
+        "How many gallons were spilled when the record says 0.",
+        "Whether the city complied with the consent decree. That is for EPA and the court.",
+        "Health effects, or anything about race or income. For that, see "
+        "<a href='https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/'>Bayou City Waterkeeper's map</a>.",
+        "Completion dates are the dates the annual reports list. We have not confirmed when work finished.",
+        f"{total - placed:,} overflows could not be placed in a service area. They count in city totals but not in any area.",
+    ]) +
+
+    "<h2>What the city does not publish</h2>"
+    "<p>A project-by-project test would be much stronger with these public fields:</p>" + ul([
+        "The service area each project is meant to protect.",
+        "Exact completion dates for every project, not only a year.",
+        "Coordinates for each overflow, not only a street address.",
+        "A measured or estimated volume when an overflow is no longer active.",
+        "The city's own check of whether a completed project reduced overflows.",
+    ]) +
+
+    "<h2>Credit</h2>"
+    "<p>Bayou City Waterkeeper and the CEA Engineers review came first. This work adds a downloadable dataset with source pages and a "
+    f"project-by-project comparison. Field definitions: <a href='{DD}'>data dictionary</a>. Code drafted with Claude (Anthropic).</p></html>")
+open("docs/methods.html", "w", encoding="utf-8").write("<!doctype html>" + methods)
+
+# Spanish summary: the same numbers as the brief.
+NUMEROS = "Ningún Uno Dos Tres Cuatro Cinco Seis Siete Ocho Nueve Diez".split()
+MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+def fecha(iso):
+    d = date.fromisoformat(iso)
+    return f"{d.day} de {MESES[d.month - 1]} de {d.year}"
+
+resumen_rows = []
+for p in projects:
+    got = [x for x in placebo if x["project_id"] == p["project_id"]]
+    if not got:
+        resumen_rows.append((p["project_id"], fecha(p["completion_date"]), "no comparado: sus estaciones no están en el mapa de la ciudad", "", ""))
+        continue
+    x = got[-1]
+    share = float(x["share_of_random_groups_as_extreme"])
+    resumen_rows.append((p["project_id"], fecha(p["completion_date"]), f"{x['before']} a {x['after']}",
+                         f"{round(int(x['window_days']) / 30.44)} meses de cada lado", "menos de 0.1%" if share < 0.001 else f"{share:.0%}"))
+waiting_names = [a["area"] for a in waiting]
+resumen = (f"<html lang='es'><title>Desbordamientos de aguas residuales en Houston: resumen</title>{STYLE}"
+    "<h1>Desbordamientos de aguas residuales en Houston: ¿se cumplieron los arreglos?</h1>"
+    "<p>En 2021, Houston firmó un decreto de consentimiento federal (un acuerdo ante un tribunal con la EPA) para reducir los desbordamientos "
+    "del alcantarillado sanitario. Cada mes, la ciudad publica una lista de cada desbordamiento. Cada año, publica un informe sobre cada proyecto. "
+    "Este resumen compara ambos.</p>"
+    f"<p><b>{total:,} desbordamientos</b> en los informes mensuales de la ciudad, de abril de 2021 a octubre de 2026. "
+    f"<b>El {zero / total:.1%} no tiene un volumen calculado.</b> La ciudad reporta 0 galones cuando vio señales de un desbordamiento que ya no "
+    "estaba ocurriendo, así que no pudo calcular el volumen. Un 0 no quiere decir que no se derramó nada.</p>"
+
+    "<h2>Lo que se prometió</h2>"
+    f"<p>Seguimos {len(ledger)} proyectos numerados a lo largo de seis informes anuales de la ciudad. "
+    f"{NUMEROS[len(late)] if len(late) < len(NUMEROS) else len(late)} aparecen como terminados después de la primera fecha límite que se les asignó, tomando en cuenta las prórrogas que encontramos. "
+    "Esto es lo que dicen los informes. No es una conclusión de que la ciudad haya incumplido el decreto.</p>"
+    + table(["Proyecto", "Primera fecha límite", "Terminado según la ciudad", "Meses de retraso"],
+            [(p["project_id"], p["deadline_first_listed"].replace("CY", "año "), fecha(p["latest_listed_date"]), p["months_after_deadline"]) for p in late])
+    + "<p>El proyecto LS-22 (seis estaciones de bombeo) tiene fecha para 2026 y seguía en curso el 30 de junio de 2026.</p>"
+
+    "<h2>Proyectos terminados: desbordamientos antes y después</h2>"
+    "<p>Contamos los desbordamientos en las áreas de servicio de las estaciones de bombeo de cada proyecto, antes y después de la fecha en que "
+    "la ciudad lo da por terminado.</p>"
+    + table(["Proyecto", "Terminado según la ciudad", "Desbordamientos antes y después", "Periodo", "Grupos al azar con un cambio igual o mayor"], resumen_rows)
+    + "<p>Un porcentaje pequeño quiere decir que el cambio es poco común comparado con otras estaciones. No demuestra qué lo causó. "
+    "Ninguno de los desbordamientos alrededor de las estaciones de LS-06 se atribuyó a una falla de bomba, de estación de bombeo o eléctrica, "
+    "así que estas cifras no prueban si esa obra funcionó.</p>"
+
+    "<h2>Áreas que siguen esperando</h2>"
+    f"<p>Según el informe anual FY2026 de la ciudad, las áreas de capacidad {', '.join(waiting_names[:-1])} y {waiting_names[-1]}, además del área 6, "
+    "tienen un proyecto en diseño, sin fecha límite aprobada. La ciudad dice que entregó su plan el 31 de marzo de 2023 y que lo sigue "
+    f"discutiendo con la EPA. Dentro de esas áreas contamos {sum(int(a['overflows']) for a in waiting)} desbordamientos, "
+    f"{sum(int(a['wet_weather']) for a in waiting)} de ellos atribuidos a la lluvia. El área 6 no tiene contorno en el mapa de la ciudad.</p>"
+
+    "<h2>Preguntas para la ciudad</h2><ul>"
+    "<li>¿Va a terminarse el proyecto LS-22 en 2026, como está previsto?</li>"
+    "<li>¿Qué explica el aumento de desbordamientos por obstrucciones y fallas de tubería alrededor de las estaciones de LS-06 después de febrero de 2025?</li>"
+    "<li>¿Cómo se confirma que un proyecto terminado redujo los desbordamientos?</li>"
+    "<li>¿Por qué ha aumentado desde 2021 la proporción de desbordamientos sin volumen calculado?</li></ul>"
+
+    "<h2>Límites</h2><ul>"
+    "<li>Un cambio después de un proyecto no demuestra que el proyecto lo haya causado.</li>"
+    "<li>Algunas estaciones de la lista no aparecen en el mapa de áreas de servicio de la ciudad.</li>"
+    f"<li>{total - placed:,} desbordamientos no se pudieron ubicar en el área de servicio de una estación.</li>"
+    "<li>Las cifras son desbordamientos reportados por la ciudad. La forma de reportar puede cambiar.</li>"
+    "<li>Estos datos no miden efectos en la salud ni determinan si la ciudad cumple con la ley.</li></ul>"
+
+    f"<p>Fuente: informes mensuales y anuales de <a href='{CITY}'>Houston Public Works</a> sobre el decreto de consentimiento. "
+    "Bayou City Waterkeeper ya publica un <a href='https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/'>mapa de estos desbordamientos</a>. "
+    f"Datos y código: <a href='{REPO}'>{REPO}</a> · <a href='brief.html' lang='en'>English version</a> · "
+    "<a href='methods.html' lang='en'>Methods (English)</a></p></html>")
+open("docs/resumen.html", "w", encoding="utf-8").write("<!doctype html>" + resumen)
+print("methods page and Spanish summary written")

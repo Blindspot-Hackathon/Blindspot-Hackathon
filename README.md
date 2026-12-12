@@ -4,6 +4,8 @@
     python run_all.py             # downloads the city's files and rebuilds everything
     python run_all.py --offline   # rebuilds results and pages from the committed CSVs
 
+`build_site.py` fills `index_template.html` with the data and writes the pages in `docs/`, including `methods.html` (how it was built and checked) and `resumen.html` (Spanish summary).
+
 `ledger.py` reads the annual reports into the promise ledger. `station_map.csv` is our hand-written list of how each station in those reports is spelled on the city map. `stations.py` joins the two and writes `projects.csv` and `data/evidence.csv`.
 
 Source: Houston Public Works monthly SSO reports.

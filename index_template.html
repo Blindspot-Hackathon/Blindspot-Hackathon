@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Houston sewage overflows: did the fixes follow through?</title>
+<meta name="description" content="Every sewage overflow in Houston's consent decree reports, April 2021 to October 2026, as one dataset. Check any street, see what the city promised there, and follow every number to its source page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--paper:#f3efe6;--paper2:#ebe5d8;--ink:#1a1a17;--muted:#5d5a52;--rule:#d6cebd;--ochre:#b5651d;--ochre-d:#7a3e0e;--water:#1d6b75;--kept:#8c877b;--hi:#ffe08a;
+--serif:"Instrument Serif",Georgia,serif;--sans:"Public Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans)}
+a{color:var(--ochre-d);text-underline-offset:2px}
+a:hover{color:var(--ochre)}
+:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.top{position:sticky;top:0;z-index:1000;background:var(--ink);color:var(--paper)}
+.top .wrap{display:flex;gap:24px;align-items:center;justify-content:space-between;height:48px}
+.brand{flex:none;white-space:nowrap;font:600 13px var(--mono);letter-spacing:.04em;color:var(--paper);text-decoration:none}
+.brand b{color:var(--hi)}
+.top nav{display:flex;gap:18px;overflow-x:auto;white-space:nowrap}
+.top nav a{color:#d9d3c5;font-size:13px;text-decoration:none}
+.top nav a:hover{color:#fff}
+/* hero */
+.hero{padding:72px 0 40px;border-bottom:1px solid var(--rule);background:
+ repeating-linear-gradient(0deg,transparent 0 31px,rgba(26,26,23,.045) 31px 32px)}
+.kicker{font:600 12px var(--mono);letter-spacing:.08em;text-transform:none;color:var(--ochre-d);margin:0 0 18px}
+.hero h1{font:400 clamp(38px,5.4vw,70px)/1.02 var(--serif);letter-spacing:-.01em;margin:0;max-width:21ch}
+.hero h1 em{color:var(--ochre-d)}
+.lede{font-size:19px;max-width:62ch;margin:26px 0 0;color:#2c2b27}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:44px 0 0;border-top:2px solid var(--ink)}
+.stats div{padding:16px 18px 6px 0;border-right:1px solid var(--rule);margin-right:18px}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font:400 clamp(36px,4.6vw,58px)/1 var(--serif)}
+.stats span{display:block;font-size:14px;color:var(--muted);margin-top:8px;max-width:26ch}
+.receipts{font:13px/1.6 var(--mono);color:var(--muted);margin:26px 0 0}
+.receipts b{color:var(--ink);font-weight:600}
+.cta{display:inline-block;margin-top:28px;background:var(--ink);color:var(--paper);padding:14px 22px;font-weight:600;text-decoration:none}
+.cta:hover{background:var(--ochre-d);color:#fff}
+@media (prefers-reduced-motion:no-preference){
+ .hero .kicker,.hero h1,.hero .lede,.stats div,.receipts,.cta{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+ .hero h1{animation-delay:.05s}.hero .lede{animation-delay:.15s}
+ .stats div:nth-child(1){animation-delay:.25s}.stats div:nth-child(2){animation-delay:.32s}.stats div:nth-child(3){animation-delay:.39s}.stats div:nth-child(4){animation-delay:.46s}
+ .receipts{animation-delay:.55s}.cta{animation-delay:.6s}
+ @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}}
+/* sections */
+section.block{padding:64px 0;border-bottom:1px solid var(--rule)}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.06em;color:var(--ochre-d);margin:0 0 10px}
+h2{font:400 clamp(32px,4vw,48px)/1.05 var(--serif);margin:0 0 14px}
+h3{font:600 18px/1.3 var(--sans);margin:28px 0 8px}
+.intro{max-width:68ch;color:#2c2b27;font-size:17px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}
+td,th{border-bottom:1px solid var(--rule);padding:7px 10px 7px 0;text-align:left;vertical-align:top}
+th{font:600 12px var(--mono);color:var(--muted);border-bottom:2px solid var(--ink)}
+/* tool */
+.tool{background:var(--paper2)}
+.finder{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:22px 0 16px}
+.search{position:relative;flex:1 1 360px}
+.search label,.mapbar legend,.mapbar label,.timebar label{font:600 12px var(--mono);color:var(--muted)}
+#q{display:block;width:100%;font:18px var(--sans);padding:12px 14px;border:2px solid var(--ink);background:#fff;margin-top:6px}
+#hits{position:absolute;left:0;right:0;top:100%;background:#fff;border:2px solid var(--ink);border-top:0;z-index:600;max-height:320px;overflow:auto}
+#hits:empty{display:none}
+#hits button{display:flex;justify-content:space-between;width:100%;text-align:left;font:15px var(--sans);padding:10px 14px;border:0;border-bottom:1px solid var(--rule);background:#fff;cursor:pointer}
+#hits button:hover,#hits button:focus{background:var(--hi)}
+#hits small{font-family:var(--mono);color:var(--muted)}
+.btn{font:600 14px var(--sans);padding:13px 16px;border:2px solid var(--ink);background:transparent;cursor:pointer;color:var(--ink)}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0;border:2px solid var(--ink);background:#fff}
+.mapcol{display:flex;flex-direction:column;min-width:0}
+#map{height:600px;background:#e9e4d8}
+.mapbar{display:flex;flex-wrap:wrap;gap:8px 22px;padding:12px 14px;border-top:1px solid var(--rule);font-size:14px}
+.mapbar fieldset{border:0;margin:0;padding:0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mapbar legend{float:left;margin-right:6px}
+.mapbar input{accent-color:var(--ochre-d)}
+.mapbar select{font:14px var(--sans);padding:3px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.timebar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--rule);flex-wrap:wrap}
+#play{width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);background:var(--hi);font-size:14px;cursor:pointer}
+#t{flex:1 1 220px;accent-color:var(--ochre-d)}
+#tlabel{font:600 14px var(--mono);min-width:200px}
+#shown{font:13px var(--mono);color:var(--muted)}
+#legend{display:flex;gap:2px;align-items:center;font:11px var(--mono);color:var(--muted)}
+#legend i{display:inline-block;width:26px;height:10px}
+#panel{border-left:2px solid var(--ink);padding:20px;max-height:808px;overflow:auto}
+#panel h3{margin-top:22px}
+.big{font:400 64px/1 var(--serif);margin:4px 0 0}
+.big small{font:15px var(--sans);color:var(--muted);margin-left:6px}
+.sub{color:var(--muted);margin:6px 0 0;font-size:14px}
+.bar{display:grid;grid-template-columns:150px 1fr 34px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bt{background:var(--paper2);height:12px}
+.bt i{display:block;height:100%}
+.bn{font:600 13px var(--mono);text-align:right}
+.recs{list-style:none;margin:0;padding:0;font-size:13px}
+.recs li{padding:7px 0;border-bottom:1px solid var(--rule)}
+.recs .d{font:600 12px var(--mono)}
+.proj{list-style:none;padding:0;margin:0;font-size:14px}
+.proj li{padding:8px 0;border-bottom:1px solid var(--rule)}
+.tag{font:600 11px var(--mono);padding:2px 6px;background:var(--ink);color:var(--paper);margin-right:6px}
+.late{color:var(--ochre-d);font-weight:600}
+.fine{font-size:12px;color:var(--muted);margin-top:18px}
+.suggest{display:grid;gap:8px;margin-top:14px}
+.suggest button{text-align:left;font:15px/1.35 var(--sans);padding:12px;border:1px solid var(--ink);background:var(--paper);cursor:pointer}
+.suggest button:hover,.suggest button:focus{background:var(--hi)}
+.suggest small{display:block;color:var(--muted);font-size:13px}
+.rank{background:var(--ink);color:var(--hi);border-radius:50%;font:600 12px/26px var(--mono);text-align:center;border:2px solid var(--hi)}
+.leaflet-container{font-family:var(--sans)}
+.leaflet-tile-pane{filter:grayscale(1) sepia(.12) contrast(.88) brightness(1.06)}
+/* three questions */
+.why .cols{columns:2;column-gap:56px}
+.why h2{font-size:30px;margin-top:0;padding-top:18px;break-after:avoid}
+.why ul,.why p{break-inside:avoid-column;margin-top:0}
+.why ul{padding-left:18px}
+.who td:first-child{width:24%}.who td{font-size:14px}
+.onlylist{padding-left:22px;max-width:80ch}.onlylist li{margin:10px 0}.onlylist a{color:var(--ink)}
+svg.slip,svg.slope{width:100%;height:auto;max-width:980px;display:block;margin:10px 0 24px;font-family:var(--sans)}
+.slope g.row{cursor:default}.slope:hover g.row{opacity:.22}.slope g.row:hover{opacity:1}.slope g.row:hover line{stroke-width:3.5}
+.slip g.row:hover text{font-weight:700}
+.cards h3{font:400 30px/1.1 var(--serif);border-top:2px solid var(--ink);padding-top:14px;margin-top:44px}
+.cards .big{font-size:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}#panel{border-left:0;border-top:2px solid var(--ink);max-height:none}#map{height:460px}.stats{grid-template-columns:repeat(2,1fr)}.why .cols{columns:1}.brand b{display:block}.brand{line-height:1.1;font-size:11px}.stats div:nth-child(2n){border-right:0}}
+@media(max-width:700px){table{display:block;overflow-x:auto;font-size:13px}.hero{padding-top:44px}}
+@media print{.top,.tool,#map{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <a class="brand" href="#">HOUSTON SEWER <b>FOLLOW-THROUGH</b></a>
+ <nav aria-label="Sections"><a href="#check">Check a place</a><a href="#only">Only here</a><a href="#ledger">Promises</a><a href="#projects">Projects</a><a href="#rank">Gallons vs count</a><a href="#areas">Still waiting</a><a href="check.html">Check my block</a><a href="city.html">Every tract</a><a href="methods.html">Methods</a><a href="brief.html">Print summary</a><a href="resumen.html" lang="es">Español</a></nav>
+</div></header>
+
+<section class="hero"><div class="wrap">
+ <p class="kicker">HOUSTON · SANITARY SEWER OVERFLOWS · APRIL 2021 TO OCTOBER 2026</p>
+ <h1>Houston promised a federal court it would stop sewage overflows. <em>Here is what its own records show.</em></h1>
+ <p class="lede">The city's consent decree reports list each overflow as a row in a monthly PDF. We turned @NREPORTS@ reports into one dataset, linked every row to its source page, and lined it up with the projects the city says it finished.</p>
+ <div class="stats">
+  <div><b>@TOTAL@</b><span>overflows in the city's monthly reports</span></div>
+  <div><b>@ZPCT@</b><span>have no calculated volume. The city writes 0 gallons.</span></div>
+  <div><b>@NOTKEPT@</b><span>were recorded reaching a storm sewer, or a bayou or ditch, or within 5 ft of one</span></div>
+  <div><b>@LATE@ of @NLEDGER@</b><span>promised projects listed as finished after the first deadline shown for them</span></div>
+ </div>
+ <p class="receipts">Checks: <b>@TOTALSOK@</b> report totals match our rows · <b>@SPOTOK@</b> random rows match their PDF page · <b>@LEDGERROWS@</b> ledger rows match their cited page · <a href="methods.html">how we built and checked it</a></p>
+ <a class="cta" href="#check">Check a street or place →</a>
+</div></section>
+
+<section class="block tool" id="check"><div class="wrap">
+ <p class="eyebrow">THE TOOL</p>
+ <h2>Check a street or place</h2>
+ <p class="intro">Search an address, click anywhere on the map, or use your location. You get every overflow in the city's consent decree reports within a quarter mile, where the city recorded it went, the lift station area it is in, and what the city promised there. Every record links to its page in the city's PDF. For private-property overflows, nearby bacteria readings and a letter to your council member, open the same spot in <a href="check.html">Check my block</a>.</p>
+ <div class="finder">
+  <div class="search"><label for="q">STREET OR ADDRESS IN THE RECORDS</label>
+   <input id="q" type="search" placeholder="Try: Renwick, Capitol, Wayside" autocomplete="off" aria-controls="hits"><div id="hits"></div></div>
+  <button class="btn" id="locate" type="button">Use my location</button>
+ </div>
+ <div class="grid">
+  <div class="mapcol">
+   <div id="map" role="region" aria-label="Map of overflows"></div>
+   <div class="mapbar">
+    <fieldset><legend>SHADE AREAS BY</legend>
+     <label><input type="radio" name="metric" value="n" checked> Overflows</label>
+     <label><input type="radio" name="metric" value="g"> Reported gallons</label>
+     <label><input type="radio" name="metric" value="z"> Share with no volume</label>
+     <span id="legend"></span></fieldset>
+    <fieldset><legend>DOTS: WHERE IT WENT</legend>
+     <label><input type="checkbox" class="went" value="1" checked><span class="dot" style="background:#b5651d"></span>Storm sewer</label>
+     <label><input type="checkbox" class="went" value="2" checked><span class="dot" style="background:#1d6b75"></span>Bayou, ditch, within 5 ft</label>
+     <label><input type="checkbox" class="went" value="0" checked><span class="dot" style="background:#8c877b"></span>Contained on site</label></fieldset>
+    <label>CAUSE <select id="cause"><option value="-1">All causes</option><option value="1">Blockage: grease, rags, wipes</option><option value="2">Pipe failure</option><option value="3">Wet weather</option><option value="0">Station, pump or power</option><option value="4">Other</option></select></label>
+    <fieldset><legend>TOP 20 PLACES</legend>
+     <label><input type="radio" name="top" value="none" checked> Off</label>
+     <label><input type="radio" name="top" value="count"> By count</label>
+     <label><input type="radio" name="top" value="gallons"> By gallons</label></fieldset>
+   </div>
+   <div class="timebar">
+    <button id="play" type="button" aria-label="Play through time">▶</button>
+    <input type="range" id="t" min="0" max="0" step="1" aria-label="Last month shown">
+    <output id="tlabel"></output>
+    <label><select id="win"><option value="all">Since April 2021</option><option value="12">12 months ending</option></select></label>
+    <span id="shown"></span>
+   </div>
+  </div>
+  <aside id="panel" aria-live="polite"></aside>
+ </div>
+</div></section>
+
+<section class="block why"><div class="wrap">
+ <p class="eyebrow">WHY THIS MATTERS</p>
+ <div class="cols">@WHY@</div>
+</div></section>
+
+<section class="block only" id="only"><div class="wrap">
+ <p class="eyebrow">WHO ELSE, AND WHAT ONLY THIS DOES</p>
+ <h2>What we looked for, and what we found</h2>
+ <p class="intro">Before building, we checked who already publishes or studies these records. Each does something useful. None lets you follow a promise to a place and check it against the overflow records.</p>
+ <table class="who"><tr><th>Who</th><th>What they publish</th><th>What it does not give you</th></tr>
+ <tr><td><b>Houston Public Works</b><br><a href="@CITY@">consent decree page</a></td><td>@NREPORTS@ monthly overflow reports and @NANNUAL@ annual project reports, as PDFs.</td><td>No dataset. Projects are not linked to places. "0 gallons" is explained only in a footnote.</td></tr>
+ <tr><td><b>City of Houston map server</b></td><td>An operational overflow layer back to 2000, with stoppages and odor requests. Our team found it and mapped it by tract: <a href="city.html">every tract</a>.</td><td>No published definitions. No link to consent decree projects.</td></tr>
+ <tr><td><b>Bayou City Waterkeeper</b><br><a href="https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/">Justice in the Sewers</a></td><td>A map of overflows against income and race, a story map of recurring hotspots, and counts of zero-volume reports.</td><td>No downloadable dataset that we could find. No project-by-project test.</td></tr>
+ <tr><td><b>CEA Engineers review</b> for Waterkeeper, May 2026</td><td>A review of the city's compliance reporting. It says one Clinton Drive fix "appears" to have worked.</td><td>No data published with it. It notes that completion dates and project-level backup data are routinely left out.</td></tr>
+ </table>
+ <h3>Only here</h3>
+ <ol class="onlylist">
+  <li><a href="#check"><b>Promises tied to places.</b></a> Each project's stations are matched to the city's service-area map, so you can see the overflows around what the city says it fixed, and look up any spot.</li>
+  <li><a href="#ledger"><b>Every deadline, report by report.</b></a> @NLEDGER@ projects followed through six annual reports, so a deadline that slides is visible.</li>
+  <li><a href="#projects"><b>A test, not an anecdote.</b></a> Each finished project is compared with 5,000 random groups of other stations, and on its page you can move the completion date to see if the result holds.</li>
+  <li><a href="#rank"><b>The zero-gallon blind spot, measured.</b></a> @ZPCT@ of overflows have no calculated volume, so a ranking by gallons drops the places that overflow most often.</li>
+  <li><a href="#watch"><b>A forecast we scored.</b></a> @WATCHLINE@</li>
+  <li><a href="@REPO@/blob/main/data/overflows.csv"><b>A dataset with receipts.</b></a> One row per overflow, each naming its PDF and page, with every report total checked.</li>
+ </ol>
+</div></section>
+
+<section class="block" id="ledger"><div class="wrap">
+ <p class="eyebrow">THE PROMISE LEDGER</p>
+ <h2>What the city promised, and when it says it finished</h2>
+ <h3>How the deadlines moved</h3>
+ <p class="intro">Each row is a project listed as finished after the first deadline shown for it, allowing for extensions we found. The number is months after that deadline. Each dot is the date one annual report gave for it. A deadline given as a year is drawn at the end of that year. Hover a dot for the report.</p>
+ @SLIP@
+ @LEDGER@
+</div></section>
+
+<section class="block cards" id="projects"><div class="wrap">
+ <p class="eyebrow">COMPLETED PROJECTS</p>
+ <h2>Overflows before and after each finished project</h2>
+ <p class="intro">Dates are those in the city's "Completion Timeframe" column, marked complete. We have not confirmed that they are the days work finished. <b>A change after a project does not show that the project caused it.</b> Other work, weather and reporting practice may differ between windows.</p>
+ <p class="intro">For each project we drew 5,000 random groups of other stations with a similar number of overflows beforehand and compared their change over the same dates. Several projects were tested, so one unusual result could arise by chance.</p>
+ @CARDS@
+</div></section>
+
+<section class="block" id="rank"><div class="wrap">
+ <p class="eyebrow">THE ZERO-GALLON BLIND SPOT</p>
+ <h2>Ranking by gallons hides repeat overflows</h2>
+ <p class="intro">The city reports 0 gallons when it saw evidence of an overflow but none was active, so volume could not be calculated. A 0 is not a measurement of zero. Gallons below only include overflows where a volume was calculated. Turn on "Top 20 places" on the map to see both lists.</p>
+ <h3>The 15 places with the most overflows, and where they rank by gallons</h3>
+ @SLOPE@
+ @YEARS@
+ <h3>Most overflows</h3>@BYCOUNT@<h3>Most reported gallons</h3>@BYGAL@
+</div></section>
+
+<section class="block" id="areas"><div class="wrap">
+ <p class="eyebrow">STILL WAITING</p>
+ <h2>Capacity areas with no approved deadline</h2>
+ @AREAS@
+</div></section>
+
+<section class="block" id="watch"><div class="wrap">
+ <p class="eyebrow">WHERE TO LOOK NEXT</p>
+ <h2>Where it may happen again</h2>
+ @WATCH@
+</div></section>
+
+<section class="block" id="data"><div class="wrap">
+ <p class="eyebrow">DATA, SOURCES AND LIMITS</p>
+ <h2>Use it, check it</h2>
+ <ul><li><a href="@REPO@/blob/main/data/overflows.csv">Download the dataset</a>. Each row names its source PDF and page.</li>
+ <li>Source: <a href="@CITY@">Houston Public Works monthly SSO reports and annual reports</a>; city Lift Station Boundaries map; US Census geocoder; NOAA daily rainfall.</li>
+ <li>@PLACED@ of @TOTAL@ overflows were placed inside a lift station boundary. The rest are counted in totals but not in any area.</li>
+ <li>"Where it went" is the city's own Flow Location field, as printed.</li>
+ <li>Bayou City Waterkeeper has <a href="https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/">mapped Houston overflows</a> against income and race.</li>
+ <li>Our data does not measure health effects, and we make no claim about legal compliance.</li>
+ <li><a href="methods.html">How we built this, how we checked it, and what it cannot show</a>.</li></ul>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const GEO=@GEO@,URLS=@URLS@,CITY="@CITY@",CD=@CDGEO@,CDSTATUS=@CDSTATUS@,PTS=@PTS@,PADDR=@PADDR@,PCAUSE=@PCAUSE@,SRC=@SRC@,MONTHS=@MONTHS@,
+AREAPROJ=@AREAPROJ@,TOP=@TOP@,WATCH=@WATCHPTS@,SUGGEST=@SUGGEST@,ADDR=@ADDR@,UNPLACED=@UNPLACED@;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n).toLocaleString("en-US");
+const R=402,LAST=MONTHS.length-1;
+const CAUSE=["Station, pump or power","Blockage: grease, rags, wipes","Pipe failure","Wet weather","Other"];
+const WENT=["Contained on site","Storm sewer","Bayou, ditch, within 5 ft","Not stated"];
+const WCOL=["#8c877b","#b5651d","#1d6b75","#c9c3b6"];
+const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const mlabel=i=>{const[y,m]=MONTHS[i].split("-");return MN[m-1]+" "+y};
+const pdf=(s,p)=>{const u=URLS[SRC[s]];return u?u+"#page="+p:CITY};
+const dateOf=p=>MONTHS[p[2]]+"-"+String(p[9]).padStart(2,"0");
+
+const map=L.map("map",{preferCanvas:true,scrollWheelZoom:false}).setView([29.76,-95.40],10);
+map.on("focus click",()=>map.scrollWheelZoom.enable());
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+
+/* shaded service areas */
+let metric="n",breaks=[];
+const PAL=["#f6ead6","#ebcb9b","#d9a062","#b86b2a","#7a3e0e"];
+const val=f=>metric==="n"?f.properties.n:metric==="g"?f.properties.g:f.properties.zero/f.properties.n;
+function computeBreaks(){const v=GEO.features.map(val).sort((a,b)=>a-b);breaks=[.2,.4,.6,.8].map(q=>v[Math.floor(q*(v.length-1))])}
+const colorFor=x=>PAL[breaks.filter(b=>x>b).length];
+computeBreaks();
+const areas=L.geoJSON(GEO,{style:f=>({fillColor:colorFor(val(f)),fillOpacity:.42,color:f.properties.project?"#1a1a17":"#fff",weight:f.properties.project?2:.6})}).addTo(map);
+L.geoJSON(CD,{style:{color:"#1a1a17",weight:2,dashArray:"6 5",fill:false},interactive:false}).addTo(map);
+function legend(){const f=x=>metric==="z"?Math.round(x*100)+"%":fmt(Math.round(x));
+ $("#legend").innerHTML=PAL.map((c,i)=>`<i style="background:${c}" title="${i?"over "+f(breaks[i-1]):"up to "+f(breaks[0])}"></i>`).join("")+` <span>${f(breaks[0])} … ${f(breaks[3])}+</span>`}
+legend();
+$$('input[name=metric]').forEach(r=>r.addEventListener("change",e=>{metric=e.target.value;computeBreaks();areas.setStyle(f=>({fillColor:colorFor(val(f))}));legend()}));
+
+/* overflow dots */
+const dots=L.layerGroup().addTo(map);
+const markers=PTS.map((p,i)=>L.circleMarker([p[0],p[1]],{radius:2.5,stroke:false,fillColor:WCOL[p[4]],fillOpacity:.85,bubblingMouseEvents:false})
+ .on("click",()=>setSpot(p[0],p[1],{focus:i})));
+const st={end:LAST,win:"all",went:new Set([0,1,2,3]),cause:-1};
+const show=p=>p[2]<=st.end&&(st.win==="all"||p[2]>st.end-12)&&st.went.has(p[4])&&(st.cause<0||p[3]===st.cause);
+function redraw(){dots.clearLayers();let n=0;PTS.forEach((p,i)=>{if(show(p)){dots.addLayer(markers[i]);n++}});
+ const start=st.win==="all"?0:Math.max(0,st.end-11);$("#tlabel").textContent=mlabel(start)+" – "+mlabel(st.end);$("#shown").textContent=fmt(n)+" overflows on the map"}
+$("#t").max=LAST;$("#t").value=LAST;
+$("#t").addEventListener("input",e=>{st.end=+e.target.value;redraw()});
+$("#win").addEventListener("change",e=>{st.win=e.target.value;redraw()});
+$$(".went").forEach(c=>c.addEventListener("change",()=>{st.went=new Set($$(".went").filter(x=>x.checked).map(x=>+x.value));st.went.add(3);redraw()}));
+$("#cause").addEventListener("change",e=>{st.cause=+e.target.value;redraw()});
+map.on("zoomend",()=>{const z=map.getZoom(),r=z<12?2.5:z<14?4:6;markers.forEach(m=>m.setRadius(r))});
+let timer=null;
+function stop(){clearInterval(timer);timer=null;$("#play").textContent="▶";$("#play").setAttribute("aria-label","Play through time")}
+$("#play").addEventListener("click",()=>{if(timer){stop();return}
+ if(st.end>=LAST)st.end=st.win==="all"?0:11;$("#t").value=st.end;redraw();
+ $("#play").textContent="❚❚";$("#play").setAttribute("aria-label","Pause");
+ timer=setInterval(()=>{if(st.end>=LAST){stop();return}st.end++;$("#t").value=st.end;redraw()},220)});
+redraw();
+
+/* top 20 by count or by gallons */
+const tops=L.layerGroup().addTo(map);
+$$('input[name=top]').forEach(r=>r.addEventListener("change",e=>{tops.clearLayers();const k=e.target.value;if(k==="none")return;
+ TOP.filter(t=>(k==="count"?t[0]:t[1])<=20&&t[3]!==null).forEach(t=>{const r=k==="count"?t[0]:t[1];
+  L.marker([t[3],t[4]],{icon:L.divIcon({className:"rank",html:r,iconSize:[26,26]}),keyboard:false})
+   .bindTooltip(`<b>${esc(t[2])}</b><br>#${t[0]} by count · #${fmt(t[1])} by gallons<br>${t[5]} overflows, ${fmt(t[6])} gallons recorded`)
+   .on("click",()=>setSpot(t[3],t[4],{fly:true})).addTo(tops)})}));
+
+/* check a place */
+const spotL=L.layerGroup().addTo(map);
+function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function inGeom(g,x,y){const ps=g.type==="Polygon"?[g.coordinates]:g.coordinates;return ps.some(p=>inRing(x,y,p[0])&&!p.slice(1).some(h=>inRing(x,y,h)))}
+const meters=(a,b,c,d)=>Math.hypot((d-b)*111320*Math.cos(a*Math.PI/180),(c-a)*110540);
+function bars(counts,labels,colors,total){return counts.map((c,i)=>c?`<div class="bar"><span>${labels[i]}</span><span class="bt"><i style="width:${(100*c/total).toFixed(1)}%;background:${colors?colors[i]:"var(--ink)"}"></i></span><span class="bn">${c}</span></div>`:"").join("")}
+function rec(i){const p=PTS[i];return `<li><span class="d">${dateOf(p)}</span> ${esc(PADDR[p[8]])}<br>${esc(PCAUSE[p[10]]||CAUSE[p[3]])} · ${p[5]===-1?"volume not calculated":p[5]===-2?"volume not printed":fmt(p[5])+" gal"} · ${WENT[p[4]]} · <a target="_blank" rel="noopener" href="${esc(pdf(p[6],p[7]))}">report p.${p[7]}</a></li>`}
+function setSpot(lat,lon,o={}){
+ spotL.clearLayers();
+ L.circle([lat,lon],{radius:R,color:"#1a1a17",weight:1.5,dashArray:"4 4",fill:false,interactive:false}).addTo(spotL);
+ L.circleMarker([lat,lon],{radius:7,color:"#1a1a17",weight:2,fillColor:"#ffe08a",fillOpacity:1,interactive:false}).addTo(spotL);
+ if(o.fly)map.flyTo([lat,lon],15,{duration:.8});
+ const near=[];PTS.forEach((p,i)=>{if(Math.abs(p[0]-lat)<.006&&meters(lat,lon,p[0],p[1])<=R)near.push(i)});
+ near.sort((a,b)=>dateOf(PTS[b]).localeCompare(dateOf(PTS[a])));
+ const area=GEO.features.find(f=>inGeom(f.geometry,lon,lat)),cd=CD.features.find(f=>inGeom(f.geometry,lon,lat));
+ const w=WATCH.filter(x=>x[2]!==null&&meters(lat,lon,x[2],x[3])<=R).sort((a,b)=>a[0]-b[0])[0];
+ const c=[0,0,0,0,0],g=[0,0,0,0];let z=0,y=0;near.forEach(i=>{const p=PTS[i];c[p[3]]++;g[p[4]]++;z+=p[5]===-1;y+=p[2]>LAST-12});
+ let h=`<p class="eyebrow">WITHIN A QUARTER MILE OF THIS SPOT</p>`;
+ if(o.focus!==undefined)h+=`<ul class="recs" style="background:var(--hi);padding:0 8px;margin-bottom:12px">${rec(o.focus)}</ul>`;
+ if(near.length){
+  h+=`<p class="big">${fmt(near.length)}<small>overflows since Apr 2021</small></p><p class="sub">${y} in the last 12 months · ${Math.round(100*z/near.length)}% with no calculated volume</p>`;
+  h+=`<h3>Where the city recorded it went</h3>${bars([g[1],g[2],g[0],g[3]],[WENT[1],WENT[2],WENT[0],WENT[3]],[WCOL[1],WCOL[2],WCOL[0],WCOL[3]],near.length)}`;
+  h+=`<h3>Reported cause</h3>${bars(c,CAUSE,null,near.length)}`;
+ } else h+=`<p class="big">0</p><p class="sub">No reported overflow was placed within a quarter mile since April 2021. That does not mean none happened: ${fmt(UNPLACED)} overflows could not be placed on the map.</p>`;
+ if(w)h+=`<h3>On our watchlist</h3><p>${esc(w[1])} is <b>#${w[0]}</b> of the 100 places we rank most likely to overflow again (${w[4]} overflows so far, ${w[5]} in the last 12 months). <a href="#watch">How we rank</a></p>`;
+ h+=`<h3>Lift station area</h3>`;
+ if(area){const a=area.properties,pr=AREAPROJ[a.name]||[];
+  h+=`<p><b>${esc(a.name)}</b>: ${fmt(a.n)} overflows in the whole area, ${Math.round(100*a.zero/a.n)}% with no calculated volume.</p>`;
+  h+=pr.length?`<ul class="proj">${pr.map(q=>`<li><span class="tag">${q[0]}</span>${esc(q[1])}<br>${esc(q[2])}${q[3]?", listed "+esc(q[3]):""}${+q[4]>0?` · <span class="late">${q[4]} months after first deadline</span>`:""}${q[5]?` · <a target="_blank" rel="noopener" href="${esc(q[5])}">annual report</a>`:""}${q[6]?` · <a href="project-${q[0]}.html">before and after</a>`:""}</li>`).join("")}</ul>`
+   :`<p class="sub">No numbered consent decree project names a station in this area.</p>`}
+ else h+=`<p class="sub">This spot is outside the city's lift station service areas.</p>`;
+ if(cd){const n=cd.properties.CDAREANAME;h+=`<h3>${esc(n)}</h3><p>FY2026 annual report: <b>${esc(CDSTATUS[n.split(" ")[1]]||"status not listed")}</b>. <a href="#areas">Capacity areas</a></p>`}
+ if(near.length)h+=`<h3>Latest records</h3><ul class="recs">${near.slice(0,8).map(rec).join("")}</ul>${near.length>8?`<p class="sub">${near.length-8} more within a quarter mile. <a href="@REPO@/blob/main/data/overflows.csv">Full dataset</a></p>`:""}`;
+ h+=`<p style="margin-top:18px"><button class="btn" id="copy" type="button">Copy link to this spot</button></p><p><a href="check.html#${lat.toFixed(4)},${lon.toFixed(4)}"><b>Same spot in Check my block</b></a>: private-property overflows, nearest bacteria readings, and a letter to your council member.</p>`;
+ h+=`<p class="fine">Overflows are placed by street address, so a few may sit up to a block away. Counts are what the city reported. A change near a project does not show the project caused it.</p>`;
+ $("#panel").innerHTML=h;
+ $("#copy").addEventListener("click",e=>{navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>e.target.textContent="Link copied")});
+ history.replaceState(null,"",`#spot=${lat.toFixed(5)},${lon.toFixed(5)}`);
+ if(o.scroll&&innerWidth<900)$("#panel").scrollIntoView({behavior:"smooth"});
+}
+function intro(){$("#panel").innerHTML=`<p class="eyebrow">START HERE</p><p>Pick a place, or click anywhere on the map.</p><div class="suggest">${SUGGEST.map((s,i)=>`<button type="button" data-i="${i}"><b>${esc(s[0])}</b><small>${esc(s[1])}</small></button>`).join("")}</div>
+ <h3>Reading the map</h3><p class="sub">Shaded shapes are lift station service areas. Black outlines are stations in a completed project. Dashed outlines are capacity areas. Dots are single overflows, colored by where the city recorded the sewage went.</p>`;
+ $$(".suggest button").forEach(b=>b.addEventListener("click",()=>{const s=SUGGEST[+b.dataset.i];setSpot(s[2],s[3],{fly:true,scroll:true})}))}
+map.on("click",e=>setSpot(e.latlng.lat,e.latlng.lng));
+
+/* search */
+$("#q").addEventListener("input",e=>{const q=e.target.value.trim().toUpperCase(),out=$("#hits");
+ if(q.length<3){out.innerHTML="";return}
+ const f=ADDR.filter(a=>a[0].includes(q)).slice(0,8);
+ out.innerHTML=f.length?f.map(a=>`<button type="button" data-a="${esc(a[0])}">${esc(a[0])}<small>${a[1]} overflow${a[1]>1?"s":""}</small></button>`).join(""):`<button type="button" disabled>No overflow address matches. Try a street name, or click the map.</button>`;
+ $$("#hits button[data-a]").forEach(b=>b.addEventListener("click",()=>{const a=ADDR.find(x=>x[0]===b.dataset.a);out.innerHTML="";$("#q").value=a[0];
+  if(a[3]!==null)setSpot(a[3],a[4],{fly:true,scroll:true});
+  else $("#panel").innerHTML=`<p class="eyebrow">NOT ON THE MAP</p><p><b>${esc(a[0])}</b> has ${a[1]} overflow${a[1]>1?"s":""} in the records, but the address could not be placed on the map.</p><ul class="recs">${a[2].map(([d,f,p])=>`<li><span class="d">${esc(d)}</span> <a target="_blank" rel="noopener" href="${esc(URLS[f]?URLS[f]+"#page="+p:CITY)}">report p.${esc(p)}</a></li>`).join("")}</ul>`}))});
+$("#q").addEventListener("keydown",e=>{if(e.key==="Enter"){const b=$("#hits button[data-a]");if(b)b.click()}});
+$("#locate").addEventListener("click",()=>{if(!navigator.geolocation){$("#panel").innerHTML="<p>Your browser cannot share its location. Click the map instead.</p>";return}
+ $("#locate").textContent="Locating…";
+ navigator.geolocation.getCurrentPosition(p=>{$("#locate").textContent="Use my location";setSpot(p.coords.latitude,p.coords.longitude,{fly:true,scroll:true})},
+  ()=>{$("#locate").textContent="Use my location";$("#panel").insertAdjacentHTML("afterbegin","<p class='sub'>Location not available. Click the map instead.</p>")})});
+
+function fromHash(){const m=location.hash.match(/^#spot=(-?[\d.]+),(-?[\d.]+)/);if(m)setSpot(+m[1],+m[2],{fly:true});return !!m}
+addEventListener("hashchange",fromHash);
+if(!fromHash())intro();
+</script>
+</body>
+</html>
