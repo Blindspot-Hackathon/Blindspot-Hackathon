@@ -1,5 +1,5 @@
 """Share of overflows with no calculated volume, and top locations by gallons vs count."""
-import csv, re
+import csv, json, os, re
 from collections import defaultdict
 
 rows = [r for r in csv.DictReader(open("data/overflows.csv", encoding="utf-8")) if r["gallons"] != ""]
@@ -31,3 +31,19 @@ top = sorted(set(by_count[:20]) | set(by_gal[:20]), key=lambda a: rc[a])
 write("rankings", ["address", "count", "gallons", "rank_by_count", "rank_by_gallons"],
       [(a, loc[a][0], loc[a][1], rc[a], rg[a]) for a in top])
 print(f"{len(unique)} overflows audited, {sum(int(r['zero_flag']) for r in unique)} with no calculated volume")
+
+def breakdown(name, label, records, key):
+    g = defaultdict(list)
+    for r in records:
+        g[key(r)].append(int(r["zero_flag"]))
+    write(name, [label, "overflows", "volume_not_calculated", "share"],
+          [(k, len(v), sum(v), round(sum(v) / len(v), 3)) for k, v in sorted(g.items())])
+
+breakdown("zero_by_permit", "tpdes", unique, lambda r: r["tpdes"] or "(not in report)")
+
+# Service area comes from the city boundary layer, so this needs analyze.py to have run.
+if os.path.exists("data/joined.csv"):
+    areas = {f["properties"]["LS_name"]: f["properties"].get("Service_Ar") or "(blank)"
+             for f in json.load(open("data/boundaries.geojson"))["features"]}
+    joined = [r for r in csv.DictReader(open("data/joined.csv", encoding="utf-8")) if r["zero_flag"]]
+    breakdown("zero_by_service_area", "service_area", joined, lambda r: areas.get(r["area"], "(not matched)"))
