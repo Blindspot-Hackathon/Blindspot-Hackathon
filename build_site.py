@@ -11,7 +11,7 @@ from analyze import WET_INCHES, contains as in_geom
 from stations import group as cause_group
 
 CITY = "https://www.houstonpublicworks.org/wastewater-cd"
-REPO = "https://github.com/miheerparasnis-max/Blindspot-Hackathon"
+REPO = "https://github.com/Blindspot-Hackathon/Blindspot-Hackathon"
 
 def read(path):
     return list(csv.DictReader(open(path, encoding="utf-8-sig")))
@@ -32,7 +32,14 @@ def table(head, rows):
 def markdown(path, skip=()):
     """Headings, bullets, paragraphs and links only: enough for docs/importance.md. Sections named in skip are left out."""
     def inline(t):
-        return re.sub(r"(https?://[^\s)<]+)", r'<a href="\1">\1</a>', escape(t, quote=False))
+        t = escape(t, quote=False)
+        links = []   # [text](url) first, then bare addresses; placeholders keep the two passes apart
+        def keep(html):
+            links.append(html)
+            return f"\0{len(links) - 1}\0"
+        t = re.sub(r"\[([^\]]+)\]\((https?://[^\s)]+)\)", lambda m: keep(f'<a href="{m[2]}">{m[1]}</a>'), t)
+        t = re.sub(r"(https?://[^\s)<]+)", lambda m: keep(f'<a href="{m[1]}">{m[1]}</a>'), t)
+        return re.sub(r"\0(\d+)\0", lambda m: links[int(m[1])], t)
     out, in_list = [], False
     skipping = False
     for line in open(path, encoding="utf-8").read().splitlines():
@@ -49,7 +56,8 @@ def markdown(path, skip=()):
         if bullet:
             out.append(f"<li>{inline(line[2:])}</li>")
         elif line.startswith("#"):
-            out.append(f"<h2>{inline(line.lstrip('# '))}</h2>")
+            level = 2 if line.startswith("# ") else 3   # "#" is the section title, "##" a subhead under it
+            out.append(f"<h{level}>{inline(line.lstrip('# '))}</h{level}>")
         elif line.strip():
             out.append(f"<p>{inline(line)}</p>")
     return "".join(out) + ("</ul>" if in_list else "")

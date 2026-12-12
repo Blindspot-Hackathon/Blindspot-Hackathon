@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toolkit: flyers, letters and public comment</title>
+<style>
+main.page{max-width:868px}
+h2{margin:1.5em 0 .4em;border-top:1px solid #ccc;padding-top:.6em}
+input,select,button{padding:6px 9px;font:inherit;max-width:100%;box-sizing:border-box}
+textarea{width:100%;box-sizing:border-box;font:13px/1.45 system-ui}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}.row input.wide{flex:1;min-width:220px}
+.note{color:#555;font-size:.88em}.warn{border-left:4px solid #c0392b;padding-left:8px}
+.sheet{border:2px solid #1a1a17;border-radius:8px;padding:26px;background:#fff;max-width:640px}
+.sheet h3{font-size:1.9em;line-height:1.1;margin:0 0 .4em}.sheet .count{font-size:3.6em;font-weight:800;line-height:1}
+.sheet ol{padding-left:1.2em}.sheet li{margin:.35em 0}.sheet .foot{display:flex;gap:16px;align-items:center;margin-top:14px}
+.sheet svg{width:130px;height:130px;flex:none}
+@media print{
+  body{max-width:none;padding:0}
+  main>*:not(.printing){display:none!important}
+  .printing>*:not(.sheet):not(pre){display:none!important}
+  .printing h2{display:none}
+  .sheet{border-width:3px;max-width:none}
+  pre{white-space:pre-wrap;font:12pt/1.45 system-ui}
+}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 system-ui;background:#f6f4ee;border-radius:6px;padding:14px}
+</style>
+<h1>Toolkit</h1>
+<p>Things to print, send or say. Everything is filled from the public records on this site. Nothing you type leaves your browser.</p>
+<p><a href="#flyer">Door flyer</a> · <a href="#claim">Damage notice letter</a> · <a href="#comment">Public comment</a> · <a href="#remind">311 reminder</a> · <a href="#rain">After heavy rain</a> · <a href="#case">Council case sheets</a></p>
+
+<section id="s-flyer">
+<h2 id="flyer">Door flyer for your neighborhood</h2>
+<div class="row"><select id="hood" aria-label="Neighborhood"></select><select id="flyLang" aria-label="Flyer language"><option value="en">English</option><option value="es">Español</option></select><button id="flyPrint">Print or save as PDF</button></div>
+<div class="sheet" id="sheet"></div>
+</section>
+
+<section id="s-claim">
+<h2 id="claim">Damage notice letter to the city</h2>
+<p class="warn" id="claimWarn"></p>
+<div class="row"><input id="cName" class="wide" placeholder="Your full name"><input id="cPhone" placeholder="Phone"></div>
+<div class="row"><input id="cAddr" class="wide" placeholder="Current address"><input id="cPrior" class="wide" placeholder="Addresses in the six months before, or: same"></div>
+<div class="row"><label>Date of damage <input type="date" id="cDate"></label><input id="cWhere" class="wide" placeholder="Where it happened"></div>
+<textarea id="cHow" rows="3" placeholder="How it happened and what was damaged"></textarea>
+<div class="row"><input id="cAmount" placeholder="Amount of damage ($)"><input id="cSettle" placeholder="Settlement amount ($)"><input id="cWitness" class="wide" placeholder="Witness names and addresses, or: none"></div>
+<p id="deadline" aria-live="polite"></p>
+<div class="row"><button id="claimPrint">Print letter</button><button id="claimCopy">Copy text</button></div>
+<pre id="letter"></pre>
+</section>
+
+<section id="s-comment">
+<h2 id="comment">Two-minute public comment</h2>
+<div class="row"><select id="cd" aria-label="Council district"></select><select id="comLang" aria-label="Comment language"><option value="en">English</option><option value="es">Español</option></select><select id="comAsk" aria-label="What to ask for"></select></div>
+<input id="comStory" class="wide" style="width:100%" placeholder="Optional: one sentence about what you have seen">
+<textarea id="statement" rows="13" aria-label="Statement"></textarea>
+<p id="signup"></p>
+</section>
+
+<section id="s-remind">
+<h2 id="remind">Remind me to follow up on 311</h2>
+<div class="row"><input id="rNum" placeholder="311 request number"><input id="rAddr" class="wide" placeholder="Address"><label>Remind me on <input type="date" id="rDate"></label><button id="ics">Download calendar reminder</button></div>
+<p class="note" id="rNote">The reminder is a calendar file you open with your phone or computer calendar.</p>
+</section>
+
+<section id="s-rain">
+<h2 id="rain">After heavy rain</h2>
+<div id="rainText"></div>
+<p id="forecast" aria-live="polite">Checking the National Weather Service forecast…</p>
+</section>
+
+<section id="s-case">
+<h2 id="case">Council office case sheets</h2>
+<p>One printable sheet per district: repeat addresses, station projects and questions to ask.</p>
+<p id="cases"></p>
+</section>
+<script type="module" src="toolkit.js"></script>

@@ -14,7 +14,7 @@ def count(path):
 
 
 before = {p: count(p) for p in ("data/overflows.csv", "data/sources.csv")}
-for step in (["scrape.py"], ["parse.py", "data/raw"], ["geocode.py"], ["geocode_retry.py"]):
+for step in (["scrape.py"], ["parse.py", "data/raw"], ["geocode.py"], ["geocode_retry.py"], ["geocode_city.py"]):
     subprocess.run([sys.executable, *step], check=True)
 for path, old in before.items():
     new = count(path)

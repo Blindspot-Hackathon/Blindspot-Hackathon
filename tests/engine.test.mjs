@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { createEngine, featureAt, mainProject, draftEmail, mailLinks, ASKS, addDays, incidentPlan, matchPrograms } from "../docs/engine.js";
+import { createEngine, featureAt, mainProject, draftEmail, mailLinks, ASKS, addDays, incidentPlan, matchPrograms, outsideService } from "../docs/engine.js";
 
 const load = p => JSON.parse(readFileSync(new URL("../docs/" + p, import.meta.url)));
 const base = load("check_data.json"), act = load("act_data.json");
@@ -133,4 +133,22 @@ test("Spanish covers every request, program and safety step", () => {
   const plan = incidentPlan({ where: "home", tenure: "rent", date: "2026-12-01", today: "2026-12-12", lang: "es" }, h);
   assert.equal(plan.deadline, "2027-03-01");
   assert.ok(![...plan.now, ...plan.next, plan.claimStatus].some(x => /\b(the|Report|If)\b/.test(x)));
+});
+
+test("outside city service, a spot inside a mapped provider area gets that provider and a commissioner", () => {
+  const cover = load("coverage.json");
+  assert.deepEqual(cover.precincts.features.map(f => f.properties.precinct).sort(), ["1", "2", "3", "4"]);
+  // Points inside the Harris County precincts and outside city service: each must name someone to contact.
+  let checked = 0, named = 0;
+  for (let lat = 29.55; lat <= 30.1; lat += 0.05) {
+    for (let lon = -95.85; lon <= -95.0; lon += 0.05) {
+      if (featureAt(base.city, lat, lon) || !featureAt(cover.precincts, lat, lon)) continue;
+      const s = outsideService(cover, lat, lon);
+      checked++;
+      if (s.sewer || s.district) named++;
+      assert.ok(s.commissioner.name && s.commissioner.url.startsWith("https://"));
+    }
+  }
+  assert.ok(checked > 50, String(checked));
+  console.log(`outside-city grid points: ${named} of ${checked} have a named provider or district`);
 });
