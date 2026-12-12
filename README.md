@@ -19,7 +19,7 @@ Seven are listed as completed after the deadline first shown for them, allowing 
 
 ## Overflow results (April 2021 to October 2026)
 
-- 67 monthly reports give 7,810 overflows. Counts match every report total that could be read (66 of 67).
+- 67 monthly reports give 7,810 overflows. Counts match the total stated in every report (67 of 67).
 - 4,891 (62.6%) have a reported volume of 0, which means not calculated. The share was 46% in April to December 2021 and 73% in January to October 2026. It also rose within the largest cause categories except structural blockage, which was mixed. We do not know why.
 - 7,392 overflows (94.6%) were placed inside a lift station service area.
 - A random sample of 50 rows matched the PDF page text (automated check, `data/spot_check.csv`).
@@ -36,6 +36,12 @@ Seven are listed as completed after the deadline first shown for them, allowing 
 Only LS-06 stands out in both the 12-month and longer windows. LS-20 is borderline: its 12-month share was 25%, and six projects were tested. Nothing here shows cause.
 
 **This is not a test of the station work.** None of the LS-06 overflows in either window was attributed to a pump, lift station or power problem. Across all 7,810 overflows, 239 name a station, pump or power problem (including treatment plants). The listed completion dates are unconfirmed. LS-05, LS-08, CP-09 and CP-10 are not compared because their stations were not found on the city map.
+
+## Cross-check: Clinton Drive near Woodland Park
+
+The CEA Engineers review for Bayou City Waterkeeper (May 2026) says a lift station improvement off Clinton Drive "appears to have addressed the root cause of high-volume overflows near Woodland Park". It gives no station name, date or data. Woodland Park lies inside the CLINTON DRIVE #2 service area (LS-18: electrical and backup power work, listed complete in 2021). Our records start in April 2021, so there is no before period and we cannot test the claim.
+
+Within 1 km of the park, overflows attributed to wet weather with at least 1,000 calculated gallons numbered 2 in April to December 2021, 0 in 2022, 3 in 2023, 0 in 2024, 0 in 2025 and 2 in January to October 2026. All overflows within 1 km went from 2 in 2022 to 20 in 2024, mostly blockages and pipe failures. Most overflows there since 2024 have no calculated volume, so counts of high-volume overflows will be too low. The 1 km radius and 1,000-gallon threshold are our choices; `data/clinton_check.csv` also gives 0.5 km and 1.5 km (`crosscheck.py`).
 
 ## Capacity areas still waiting
 

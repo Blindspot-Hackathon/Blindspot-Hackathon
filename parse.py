@@ -47,7 +47,8 @@ def report_month(name, text):
 
 def stated_total(text):
     for pat in (r"total\s+(?:number\s+of\s+)?ssos?\D{0,15}?(\d+)", r"(\d+)\s+total\s+ssos?",
-                r"ssos?\s+total\D{0,10}?(\d+)"):
+                r"ssos?\s+total\D{0,10}?(\d+)",
+                r"total\s+number\s+of\s+(\d+)\s+ssos?\s*:"):  # label wrapped across lines (Oct 2026)
         m = re.search(pat, text, re.I)
         if m:
             return int(m.group(1))
