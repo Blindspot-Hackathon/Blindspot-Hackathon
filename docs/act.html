@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Take action: Houston sewage overflows</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:14px}
+h2{margin:1.4em 0 .4em;border-top:1px solid #ccc;padding-top:.6em}
+input,select,button{padding:6px 9px;font:inherit;max-width:100%;box-sizing:border-box}textarea{width:100%;box-sizing:border-box;font:13px/1.4 system-ui}
+#map{height:320px;border:1px solid #bbb}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+label.ask{display:block;margin:3px 0}.row label{max-width:100%}#to{width:100%}.row>label:has(#to){width:100%}.note{color:#555;font-size:.88em}.warn{border-left:4px solid #c0392b;padding-left:8px}
+a.btn{display:inline-block;border:1px solid #888;border-radius:4px;padding:6px 10px;text-decoration:none;color:inherit}
+</style>
+<p><a href="index.html">Home</a> · <a href="check.html">Check my block</a> · <a href="ledger.html">Promise ledger</a></p>
+<h1>Take action</h1>
+<p><a href="#write">Email your representatives</a> · <a href="#incident">Sewage at my home now</a> · <a href="#follow">Follow new overflows</a></p>
+
+<h2 id="write">1. Email your representatives</h2>
+<p>Tap your location on the map or type an address.</p>
+<div class="row"><input id="q" placeholder="Street address in Houston" size="34"><button id="go">Find</button><button id="me">Use my location</button></div>
+<p class="note">A typed address is sent to OpenStreetMap to locate it.</p>
+<div id="map"></div>
+<div id="facts" aria-live="polite"></div>
+<div id="composer" hidden>
+<div class="row"><label>Send to <select id="to"></select></label></div>
+<div id="asks"></div>
+<div class="row"><input id="name" placeholder="Your name"><label><input type="checkbox" id="exact"> Include my street address text</label></div>
+<textarea id="story" rows="3" placeholder="Optional: what you have seen or experienced, in your own words"></textarea>
+<div class="row"><input id="subject" size="60" aria-label="Subject"></div>
+<textarea id="body" rows="16" aria-label="Message"></textarea>
+<div class="row" id="send"></div>
+<p class="note">You send this from your own email account. Read it first. This site sends nothing.</p>
+</div>
+
+<h2 id="incident">2. Sewage at my home now</h2>
+<div class="row">
+<select id="where"><option value="home">Backing up inside</option><option value="yard">In the yard</option><option value="street">In the street</option><option value="water">In a ditch or bayou</option></select>
+<select id="tenure"><option value="own">I own</option><option value="rent">I rent</option></select>
+<label>Date first seen <input type="date" id="date"></label><button id="plan">Show what to do</button></div>
+<div id="steps" aria-live="polite"></div>
+<h3>Evidence log</h3>
+<p class="note">Saved only in this browser. Download a copy to keep.</p>
+<div class="row"><input id="logText" placeholder="What happened, who you called, request number" size="50"><button id="logAdd">Add entry</button><button id="logGet">Download log</button></div>
+<ul id="log"></ul>
+<h3>Follow-up message</h3>
+<div class="row"><input id="req" placeholder="311 request number"><input id="reqPlace" placeholder="Address"><button id="fu">Write follow-up</button></div>
+<textarea id="fuText" rows="7" hidden></textarea>
+<h3>Repair help</h3>
+<div class="row"><label><input type="checkbox" id="inCity" checked> I live in Houston city limits</label><label><input type="checkbox" id="owner" checked> I own and live in the home</label></div>
+<div class="row"><label>Household income <select id="ami"><option value="50">50% of area median or less</option><option value="80">51 to 80%</option><option value="999">above 80%, or not sure</option></select></label><input id="zip" placeholder="ZIP" size="6"><label><input type="checkbox" id="vet"> Veteran</label><label><input type="checkbox" id="storm"> Damaged by the 2024 derecho or Beryl</label></div>
+<div id="programs"></div>
+
+<h2 id="follow">3. Follow new overflows</h2>
+<p>Pick a council district and add its feed to any feed reader. These list newly published city records, not live conditions.</p>
+<div class="row"><select id="feed"></select><a class="btn" id="feedLink">Open feed</a><a class="btn" href="feeds/promises.xml">Promise monitor feed</a></div>
+<div id="promises"></div>
+<script type="module" src="act.js"></script>

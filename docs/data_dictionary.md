@@ -73,4 +73,13 @@ data/ledger_rows.csv holds every table row the ledger was built from. data/annua
 
 - `ecoli_results.csv`: station, sample date, E. coli result (MPN per 100 mL), unit as reported, organization. Harris County, 2021 onward. Holding-time rows are removed.
 - `ecoli_stations.csv`: station, name, latitude, longitude.
-- `council_districts.geojson`: Houston council district outlines (simplified).
+- `council_districts.geojson`: Houston council district outlines from the city's official map service (simplified).
+
+## data/civic/ (from fetch_civic.py unless noted)
+
+- `council.csv`: seat, name, phone, email from the city council page.
+- `house_districts.geojson`, `senate_districts.geojson`: 2026 Texas legislative districts from the Census TIGERweb service.
+- `sitting_members.csv`: current state legislators and emails from Open States.
+- `members_elect.csv`: 2026 election winners, entered by hand from Wikipedia on 12 December 2026.
+- `schools.csv`: public school locations from NCES.
+- `help.json`: claim, safety, reporting and repair program facts with source links, checked 12 December 2026.

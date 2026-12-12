@@ -71,6 +71,23 @@ The FY2026 report lists capacity Areas 1, 2, 3, 5, 6, 8 and 12 as having a proje
 
 `pipes.csv.gz` holds 143,272 public gravity sewer mains with install date, material, diameter, rehabilitation and census tract. `data/tract_summary.csv` adds pipe miles, the share of dated pipe installed before 1970, and overflows per 10 miles. Install dates are missing for about 15% of pipes, and lengths are taken to be in feet.
 
+## Take action
+
+`docs/act.html` turns the records into things a resident can do. All of it runs on one engine (`docs/engine.js`), so the page and the tests see the same numbers.
+
+- **Email representatives.** Finds the council member, the at-large members, and the 2027 state representative and senator for a spot, then writes an editable message with the local counts. The resident sends it from their own account. The site sends nothing.
+- **Sewage at home.** What to do now, safety steps from the CDC, who is generally responsible, the city's 90-day notice deadline with its limits, an evidence log kept in the browser, a follow-up message, and repair programs with their current status.
+- **Follow new overflows.** Atom feeds by council district from the monthly reports (`docs/feeds/`), and a feed of consent decree projects that warrant a follow-up question. These are newly published records, not live warnings.
+
+Tests: `node --test tests/engine.test.mjs` (needs Node 18 or later and pandas). They recompute counts from the source CSVs.
+
+Limits:
+
+- 2026 legislative winners were taken from Wikipedia on 12 December 2026. Confirm them against official results. New members have no published email yet.
+- Representative lookup uses simplified district outlines. A home very close to a boundary should be checked with the official lookup.
+- Council and legislative contacts, programs and claim rules change. `data/civic/help.json` records the date they were checked.
+- Nothing here is legal advice.
+
 ## Check my block
 
 `docs/check.html` shows overflows within a quarter mile of any spot (May 2021 to April 2026), whether they entered a storm drain or reached water, the nearest E. coli monitoring site, and a letter to the district council member. Rebuild with `python3 fetch_water.py && python3 build_check.py`.

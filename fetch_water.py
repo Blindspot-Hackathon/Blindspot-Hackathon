@@ -28,8 +28,11 @@ sta = sta[["MonitoringLocationIdentifier", "MonitoringLocationName", "LatitudeMe
 sta.columns = ["station", "name", "lat", "lon"]
 sta.to_csv(OUT / "ecoli_stations.csv", index=False)
 
-g = get("https://services.arcgis.com/su8ic9KbA7PYVxPS/ArcGIS/rest/services/City_Council_Districts/FeatureServer/0/query",
-        {"where": "1=1", "outFields": "DISTRICT", "outSR": 4326, "geometryPrecision": 4,
-         "maxAllowableOffset": 0.0005, "f": "geojson"}).json()
+# The city's own layer. An older public copy disagreed with the city's records for about 3.5% of overflows.
+g = get("https://geohwp.houstontx.gov/arcgis/rest/services/02_BaseData_Boundaries/COH/MapServer/6/query",
+        {"where": "1=1", "outFields": "COUNCIL", "outSR": 4326, "geometryPrecision": 5,
+         "maxAllowableOffset": 0.0001, "f": "geojson"}).json()
+for feature in g["features"]:
+    feature["properties"] = {"DISTRICT": feature["properties"]["COUNCIL"]}
 (OUT / "council_districts.geojson").write_text(json.dumps(g, separators=(",", ":")))
 print(len(res), "results,", len(sta), "stations,", len(g["features"]), "districts")

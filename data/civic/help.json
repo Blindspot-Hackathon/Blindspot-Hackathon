@@ -1,0 +1,109 @@
+{
+ "retrieved": "2026-12-12",
+ "claim": {
+  "days": 90,
+  "url": "https://www.houstontx.gov/legal/fileclaim",
+  "mail": "City Secretary's Office, City of Houston, P.O. Box 1562, Houston, TX 77251-1562",
+  "copy": "City Attorney's Office, Attn: Claims/Subrogation Section, P.O. Box 368, Houston, TX 77001-0368",
+  "needs": [
+   "Written notice, signed before a notary",
+   "When, where and how the damage happened and how extensive it is",
+   "Amount of damage and the amount you would settle for",
+   "Your address now and for the six months before",
+   "Names and addresses of witnesses",
+   "Three repair estimates and photos"
+  ],
+  "warning": "The city's claim page says it does not reimburse sewer-line damage from clogs or defects, under state law. A notice does not guarantee payment. A lawyer or legal aid group can tell you whether your case differs."
+ },
+ "safety": {
+  "url": "https://www.cdc.gov/DISASTERS/CLEANUP/FACTS.HTML",
+  "steps": [
+   "Keep children and pets away until cleanup is finished.",
+   "Wear rubber boots, rubber gloves and goggles.",
+   "Keep cuts clean and covered. Wash them with soap.",
+   "Throw out drywall and insulation that sewage touched.",
+   "Wash cleanup clothes in hot water, apart from other laundry."
+  ]
+ },
+ "report": {
+  "city": "311 or 713-837-0311",
+  "state": "TCEQ environmental complaint line, 888-777-3186",
+  "state_url": "https://www.tceq.texas.gov/compliance/complaints/index.html",
+  "city_url": "https://houstonpublicworks.org/protect-our-pipes"
+ },
+ "programs": [
+  {
+   "name": "City of Houston Home Repair Program",
+   "status": "Funding exhausted; applicants are waitlisted",
+   "open": false,
+   "phone": "832-394-6200",
+   "url": "https://www.houstontx.gov/housing/home-repair",
+   "note": "For owner-occupants at or below 80% of area median income. The page does not mention sewer lines.",
+   "rules": {
+    "inCity": true,
+    "owner": true,
+    "maxAmi": 80
+   }
+  },
+  {
+   "name": "City of Houston DR24 disaster home repair",
+   "status": "For homes damaged by the May 2024 derecho or Hurricane Beryl",
+   "open": true,
+   "phone": "832-393-0550",
+   "url": "https://houstontx.gov/hcdrecovery/dr24/hrp/",
+   "note": "Not a sewer program. It applies only to storm-damaged homes.",
+   "rules": {
+    "inCity": true,
+    "owner": true,
+    "maxAmi": 80,
+    "stormDamage": true
+   }
+  },
+  {
+   "name": "Harris County Health and Safety Improvements",
+   "status": "Pre-applications paused",
+   "open": false,
+   "phone": "832-927-4955",
+   "url": "https://hcd.harriscountytx.gov/Residents/Home-Repair-Program/Health-Safety-Improvements",
+   "note": "Septic and water wells, outside the City of Houston only.",
+   "rules": {
+    "inCity": false,
+    "owner": true,
+    "maxAmi": 50
+   }
+  },
+  {
+   "name": "Rebuilding Together Houston: veterans repair",
+   "status": "Listed on its programs page",
+   "open": true,
+   "phone": "713-659-2511",
+   "url": "https://rebuildingtogetherhouston.org/programs-and-services",
+   "note": "Includes plumbing repairs. Sewer lines are not mentioned, so ask.",
+   "rules": {
+    "owner": true,
+    "maxAmi": 80,
+    "veteran": true
+   }
+  },
+  {
+   "name": "Rebuilding Together Houston: community revitalization",
+   "status": "Listed on its programs page",
+   "open": true,
+   "phone": "713-659-2511",
+   "url": "https://rebuildingtogetherhouston.org/programs-and-services",
+   "note": "East End and Third Ward only. Sewer repair is not listed.",
+   "rules": {
+    "owner": true,
+    "maxAmi": 50,
+    "zips": [
+     "77003",
+     "77004",
+     "77011",
+     "77012",
+     "77023"
+    ]
+   }
+  }
+ ],
+ "programsFinding": "We checked these pages on 12 December 2026 and found none that names private sewer line repair. Call to confirm; programs change."
+}
