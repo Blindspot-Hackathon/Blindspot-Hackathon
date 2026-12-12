@@ -62,9 +62,11 @@ def main():
     names = {n for n, _ in areas}
     out = []
     for p in read("projects.csv"):
-        done, name = date.fromisoformat(p["completion_date"]), p["ls_name"]
-        if not name or name not in names:
-            print(f"skip {p['project_id']}: no polygon named '{name}'", file=sys.stderr)
+        done = date.fromisoformat(p["completion_date"])
+        group = {n for n in p["ls_names"].split(";") if n}
+        missing = group - names
+        if not group or missing:
+            print(f"skip {p['project_id']}: no polygon for {sorted(missing) or p['not_found_on_map']}", file=sys.stderr)
             continue
         span = min((done - first).days, (last - done).days, 730)   # equal windows on both sides
         if span < 365:
@@ -74,13 +76,13 @@ def main():
             days = [a + timedelta(i) for i in range((b - a).days)]
             for kind, flag in (("wet", True), ("dry", False)):
                 n_days = sum(1 for d in days if wet.get(d) is flag)
-                here = sum(1 for e in events if e["area"] == name and a <= e["day"] < b and wet.get(e["day"]) is flag)
-                rest = sum(1 for e in events if e["area"] != name and a <= e["day"] < b and wet.get(e["day"]) is flag)
-                out.append([p["project_id"], name, done, period, kind, round(months(a, b), 1), n_days, here, rest,
-                            round(here / n_days, 4) if n_days else "", round(rest / n_days, 3) if n_days else ""])
+                here = sum(1 for e in events if e["area"] in group and a <= e["day"] < b and wet.get(e["day"]) is flag)
+                rest = sum(1 for e in events if e["area"] not in group and a <= e["day"] < b and wet.get(e["day"]) is flag)
+                out.append([p["project_id"], "; ".join(sorted(group)), done, period, kind, round(months(a, b), 1), n_days,
+                            here, rest, round(here / n_days, 4) if n_days else "", round(rest / n_days, 3) if n_days else ""])
     with open("data/before_after.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["project_id", "ls_name", "completion_date", "period", "day_type", "months", "days",
+        w.writerow(["project_id", "stations", "completion_date", "period", "day_type", "months", "days",
                     "overflows_in_area", "overflows_elsewhere", "area_per_day", "elsewhere_per_day"])
         w.writerows(out)
     matched = sum(1 for e in events if e["area"])
