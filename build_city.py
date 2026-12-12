@@ -7,7 +7,6 @@ import csv, gzip, json, os
 from collections import defaultdict
 import requests
 from areas import contains
-from sitenav import nav
 
 TRACT_URL = ("https://geohwp.houstontx.gov/arcgis/rest/services/03_BaseData_External/Census/MapServer/2/query")
 SINCE, UNTIL = "2021-05-01", "2026-04-30"   # five years, the latest the city layer covers
@@ -110,8 +109,9 @@ def main():
     by_tract = {r["tract"]: r for r in rows}
     for f in shapes["features"]:
         f["properties"] = by_tract[key(f["properties"]["CEN_GEOID"])]
-    page = PAGE.replace("@GEO@", json.dumps(shapes, separators=(",", ":"))).replace("@N@", f"{len(rows):,}").replace("@SITENAV@", nav("city.html"))
-    open("docs/city.html", "w", encoding="utf-8").write(page)
+    page = PAGE.replace("@GEO@", json.dumps(shapes, separators=(",", ":"))).replace("@N@", f"{len(rows):,}")
+    from shell import apply
+    open("docs/city.html", "w", encoding="utf-8").write(apply(page, "city"))
     zero = sum(not (r["public_overflows_all"] or r["private_overflows_all"]) for r in rows)
     print(len(rows), "tracts,", len(inside), "with centre in city,", zero, "with no overflow record,",
           len(shapes["features"]), "shapes,", len(hoods), "neighborhoods")
@@ -119,20 +119,22 @@ def main():
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Every Houston tract: sewer records</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:1000px;margin:auto;padding:16px}#map{height:640px}select{font:inherit;padding:6px}</style>
-</head><body>@SITENAV@<h1>Sewer records for every Houston census tract</h1>
+<style>#map{height:640px}.pick{display:grid;gap:4px;font-weight:600;color:var(--navy);max-width:360px;margin:16px 0}
+.ramp{display:flex;gap:2px;align-items:center;font:12px var(--mono);color:var(--muted);margin:8px 0}.ramp i{width:28px;height:10px;border-radius:2px}</style>
+</head><body><p class="eyebrow">City sewer records, May 2021 to April 2026</p><h1>Sewer records for every Houston census tract</h1>
 <p>@N@ tracts: every one centred inside the city, plus others with at least 10 city sewer records. City records, May 2021 to April 2026. Click a tract.</p>
-<p>Colour by <select id="f"><option value="public_overflows_5y">Public sewer overflows</option>
+<label class="pick" for="f">Colour tracts by <select id="f"><option value="public_overflows_5y">Public sewer overflows</option>
 <option value="private_overflows_5y">Private-property overflows</option><option value="stoppages_5y">Sewer stoppages</option>
-<option value="odor_5y">Sewer odor requests</option><option value="wet_weather_overflows_5y">Wet weather overflows</option></select></p>
-<div id="map"></div>
+<option value="odor_5y">Sewer odor requests</option><option value="wet_weather_overflows_5y">Wet weather overflows</option></select></label>
+<p class="ramp" aria-hidden="true"><i style="background:#ccc"></i>&nbsp;none&nbsp;&nbsp;<i style="background:#fee5d9"></i><i style="background:#fcae91"></i><i style="background:#fb6a4a"></i><i style="background:#de2d26"></i><i style="background:#a50f15"></i>&nbsp;fewer to more</p>
+<div id="map" role="region" aria-label="Map of census tracts. Click a tract for its counts."></div>
 <p>Grey tracts have none recorded. That is not proof of no problem: some areas are served by utility districts or
 septic systems that these city records do not cover.</p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const GEO=@GEO@;
 const map=L.map("map").setView([29.77,-95.39],10);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",{attribution:"Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"}).addTo(map);
 let field="public_overflows_5y",cuts=[];
 function color(v){if(!v)return"#ccc";return["#fee5d9","#fcae91","#fb6a4a","#de2d26","#a50f15"][cuts.filter(c=>v>c).length]}
 function style(f){return{fillColor:color(f.properties[field]),fillOpacity:.7,color:"#666",weight:.4}}
@@ -140,6 +142,9 @@ function breaks(){const v=GEO.features.map(f=>f.properties[field]).filter(x=>x>0
 breaks();
 const layer=L.geoJSON(GEO,{style,onEachFeature:(f,l)=>l.bindPopup(()=>{const p=f.properties;return `<b>Tract ${p.tract}</b><br>Population (2020): ${p.population_2020}<br>`+
 `Public overflows: ${p.public_overflows_5y}<br>Private-property overflows: ${p.private_overflows_5y}<br>Stoppages: ${p.stoppages_5y}<br>Odor requests: ${p.odor_5y}<br>Public overflows since 2000: ${p.public_overflows_all}`})}).addTo(map);
+htx3d(map,()=>{const top=Math.max(...GEO.features.map(f=>f.properties[field]||0)),lab=document.getElementById("f").selectedOptions[0].text;
+return{title:"Every Houston tract in 3D",caption:"Column height: "+lab.toLowerCase()+", May 2021 to April 2026.",
+height:l=>l.feature?Math.max(.01,(l.feature.properties[field]||0)/top):0}});
 document.getElementById("f").addEventListener("change",e=>{field=e.target.value;breaks();layer.setStyle(style)});
 </script></body></html>"""
 

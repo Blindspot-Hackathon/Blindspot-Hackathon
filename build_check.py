@@ -5,8 +5,6 @@ from pathlib import Path
 
 import pandas as pd
 
-from sitenav import nav
-
 START, END = "2021-05-01", "2026-05-01"
 
 
@@ -60,5 +58,6 @@ districts = json.load(open("data/water/council_districts.geojson"))
 
 data = {"points": points, "causes": causes, "water": water, "city": city, "areas": areas, "districts": districts}
 Path("docs/check_data.json").write_text(json.dumps(data, separators=(",", ":")))
-Path("docs/check.html").write_text(Path("check_template.html").read_text().replace("@SITENAV@", nav("check.html")))
+from shell import apply
+Path("docs/check.html").write_text(apply(Path("check_template.html").read_text(), "check"))
 print(len(points), "overflows,", len(water), "bacteria stations")

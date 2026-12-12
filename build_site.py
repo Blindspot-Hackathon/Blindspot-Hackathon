@@ -6,9 +6,9 @@ from html import escape
 from math import log10
 
 import repeat as repeat_mod
+from shell import apply as shell
 from analyze import WET_INCHES, contains as in_geom
 from stations import group as cause_group
-from sitenav import nav
 
 CITY = "https://www.houstonpublicworks.org/wastewater-cd"
 REPO = "https://github.com/miheerparasnis-max/Blindspot-Hackathon"
@@ -27,7 +27,7 @@ def simplify(ring, tol=0.0002):
 def table(head, rows):
     h = "".join(f"<th>{escape(str(c))}</th>" for c in head)
     b = "".join("<tr>" + "".join(f"<td>{escape(str(c))}</td>" for c in r) + "</tr>" for r in rows)
-    return f"<table><tr>{h}</tr>{b}</table>"
+    return f"<div class='table-scroll'><table><tr>{h}</tr>{b}</table></div>"
 
 def markdown(path, skip=()):
     """Headings, bullets, paragraphs and links only: enough for docs/importance.md. Sections named in skip are left out."""
@@ -90,7 +90,8 @@ def station_note(pid):
             "Most overflows in a station's area come from grease, rags or damaged pipes, which station work may not target. "
             "These counts therefore do not test whether the station work succeeded.</p>")
 
-def check(pid):
+def verdict(pid):
+    """The random-group test result for one project, in one or two sentences."""
     r = [x for x in placebo if x["project_id"] == pid][-1]
     share = float(r["share_of_random_groups_as_extreme"])
     word = "rose" if int(r["after"]) >= int(r["before"]) else "fell"
@@ -103,7 +104,11 @@ def check(pid):
     else:
         verdict = "This change could easily be ordinary variation."
     often = "Fewer than 1 in 1,000" if share < 0.001 else f"{share:.0%}"
-    return station_note(pid) + (f"<p><b>{verdict}</b> {often} of random groups of other stations {word} at least this much. "
+    return verdict, f"{often} of random groups of other stations {word} at least this much.", r
+
+def check(pid):
+    v, line, r = verdict(pid)
+    return station_note(pid) + (f"<p><b>{v}</b> {line} "
             f"Counting only overflows with a calculated volume: {r['before_with_volume']} before, {r['after_with_volume']} after.</p>")
 
 by_area = defaultdict(list)
@@ -166,6 +171,7 @@ for p in projects:
         + table(["Period", "Days", "Count of days", "In these areas", "Elsewhere"],
                 [(b["period"], b["day_type"], b["days"], b["overflows_in_area"], b["overflows_elsewhere"]) for b in mine]))
 
+cards = [f"<article class='card pcard'>{c}</article>" for c in cards]
 page = open("index_template.html", encoding="utf-8").read()
 
 def js(value):
@@ -198,6 +204,13 @@ def project_name(p):
         return ", ".join(stations[p["project_id"]])
     return p["name"].replace(" | ", " ").replace("d iversion", "diversion")
 
+def status_chip(s):
+    if s == "Complete":
+        return "<span class='chip ok'>Complete</span>"
+    if "progress" in s.lower() or "design" in s.lower():
+        return f"<span class='chip wait'>{escape(s)}</span>"
+    return f"<span class='chip'>{escape(s)}</span>"
+
 for p in sorted(ledger, key=lambda p: (["LS", "FM", "CP"].index(p["project_id"][:2]), p["project_id"])):
     e = evidence.get(p["project_id"])
     near = "not mapped"
@@ -212,14 +225,14 @@ for p in sorted(ledger, key=lambda p: (["LS", "FM", "CP"].index(p["project_id"][
     if p["extension_on_file"].startswith("60"):
         sources += "<br>" + cite("005-cd_annual_report_fy2024.pdf", 126, "extension")
     body_rows.append(f"<tr><td><b>{p['project_id']}</b><br><small>{escape(project_name(p))}</small></td>"
-                     f"<td>{escape(p['status'])}</td><td>{escape(p['date_history'])}</td><td>{p['months_after_deadline']}</td>"
+                     f"<td>{status_chip(p['status'])}</td><td>{escape(p['date_history'])}</td><td>{p['months_after_deadline']}</td>"
                      f"<td>{near}</td><td>{sources}</td></tr>")
-ledger_page = (f"<title>Promise ledger</title>{{STYLE}}{nav('ledger.html')}<h1>Promise ledger</h1>"
+ledger_page = (f"<title>Promise ledger</title>{{STYLE}}<p class='eyebrow'>Every numbered consent decree project</p><h1>Promise ledger</h1>"
     f"<p>{len(ledger)} numbered consent decree projects from the FY2021 to FY2026 annual reports. {len(open_now)} are not listed as complete. "
     "Date history shows the date or year each report listed. Overflow counts cover November 2025 to October 2026 and are shown only for lift station projects. "
     "An overflow in a station service area is not necessarily something its project could prevent.</p>"
-    "<table><tr><th>Project</th><th>Status</th><th>Date history</th><th>Months after deadline</th><th>Overflows in the service areas, last 12 months</th><th>Sources</th></tr>"
-    + "".join(body_rows) + "</table>")
+    "<div class='table-scroll'><table><tr><th>Project</th><th>Status</th><th>Date history</th><th>Months after deadline</th><th>Overflows in the service areas, last 12 months</th><th>Sources</th></tr>"
+    + "".join(body_rows) + "</table></div>")
 
 test = read("data/repeat_test.csv")[-1]
 watch_html = (f"<p>We ranked addresses using only overflows before November 2025, giving recent ones more weight. "
@@ -236,7 +249,7 @@ annual_url = annual["005-cd_annual_report_fy2026.pdf"]
 areas_html = (f"<p>The city's FY2026 annual report lists these areas as having a project in design, with no approved deadline "
     f"(<a href='{annual_url}#page=24'>report p.24</a>). It says the plan was submitted on March 31, 2023 and is being discussed with EPA. "
     f"Inside their outlines we count <b>{sum(int(a['overflows']) for a in waiting)} overflows, "
-    f"{sum(int(a['wet_weather']) for a in waiting)} of them attributed to wet weather</b>. Outlined in orange on the map. "
+    f"{sum(int(a['wet_weather']) for a in waiting)} of them attributed to wet weather</b>. Capacity areas have dashed amber outlines on the map. "
     "Overflows are placed by street address, so ones near an edge may be missed. Area 6 has no outline on the city layer.</p>"
     + table(["Area", "Status in FY2026 report", "Overflows since April 2021", "Wet weather", "Last 12 months"],
             [(a["area"], a["status_fy2026"], a["overflows"], a["wet_weather"], a["overflows_last_12_months"]) for a in areas]))
@@ -354,21 +367,21 @@ def slip_svg(items):
     s = [f"<svg class='slip' viewBox='0 0 {W} {H}' role='img' aria-label='How each late project deadline moved across annual reports'>"]
     for y in range(lo.year, hi.year + 1):
         xx = x(date(y, 1, 1))
-        s.append(f"<line x1='{xx:.1f}' x2='{xx:.1f}' y1='{top - 14}' y2='{H - 6}' stroke='#d6cebd'/>"
-                 f"<text x='{xx + 4:.1f}' y='{top - 18}' font-size='12' fill='#5d5a52' font-family='IBM Plex Mono,monospace'>{y}</text>")
+        s.append(f"<line x1='{xx:.1f}' x2='{xx:.1f}' y1='{top - 14}' y2='{H - 6}' stroke='#e3e9f0'/>"
+                 f"<text x='{xx + 4:.1f}' y='{top - 18}' font-size='12' fill='#5f6e83' font-family='IBM Plex Mono,monospace'>{y}</text>")
     for i, (p, ps) in enumerate(rows_):
         cy = top + 14 + i * step
-        s.append(f"<g class='row'><text x='0' y='{cy + 4}' font-size='14' font-weight='600'>{p['project_id']}</text>")
-        s.append(f"<line x1='{x(ps[0][2]):.1f}' x2='{x(ps[-1][2]):.1f}' y1='{cy}' y2='{cy}' stroke='#b5651d' stroke-width='3'/>")
+        s.append(f"<g class='row'><text x='0' y='{cy + 4}' font-size='14' font-weight='600' fill='#0d2a52'>{p['project_id']}</text>")
+        s.append(f"<line x1='{x(ps[0][2]):.1f}' x2='{x(ps[-1][2]):.1f}' y1='{cy}' y2='{cy}' stroke='#e8a297' stroke-width='3' stroke-linecap='round'/>")
         for j, (fy, d, dd) in enumerate(ps):
             last = j == len(ps) - 1
-            fill = "#1a1a17" if last else ("#f3efe6" if j == 0 else "#b5651d")
-            s.append(f"<circle cx='{x(dd):.1f}' cy='{cy}' r='{7 if last or j == 0 else 5}' fill='{fill}' stroke='#1a1a17' stroke-width='2'>"
+            fill = "#0d2a52" if last else ("#fff" if j == 0 else "#e8a297")
+            s.append(f"<circle cx='{x(dd):.1f}' cy='{cy}' r='{7 if last or j == 0 else 5}' fill='{fill}' stroke='#0d2a52' stroke-width='2'>"
                      f"<title>{fy} report: {d}{' (listed complete)' if last else ''}</title></circle>")
-        s.append(f"<text x='{W - RW + 12}' y='{cy + 4}' font-size='13' fill='#7a3e0e' font-weight='600'>+{p['months_after_deadline']} month{'' if p['months_after_deadline'] == '1' else 's'}</text></g>")
+        s.append(f"<text x='{W - RW + 12}' y='{cy + 4}' font-size='13' fill='#c63a2b' font-weight='600'>+{p['months_after_deadline']} month{'' if p['months_after_deadline'] == '1' else 's'}</text></g>")
     s.append("</svg>")
-    key = ("<p class='sub' style='font-size:13px;color:#5d5a52'>Open circle: first deadline shown. Orange: a later report's date. "
-           "Black: the date listed as complete.</p>")
+    key = ("<p class='sub' style='font-size:13px'>Open circle: first deadline shown. Pink: a later report's date. "
+           "Navy: the date listed as complete.</p>")
     return "".join(s) + key
 
 # slopegraph: rank by count (left) against rank by gallons (right, log scale)
@@ -380,32 +393,144 @@ def slope_svg(rank, n=15):
     yl = lambda i: pad + i * (H - 2 * pad) / (n - 1)
     yr = lambda g: pad + log10(g) / log10(worst) * (H - 2 * pad)
     s = [f"<svg class='slope' viewBox='0 0 {W} {H}' role='img' aria-label='Top {n} places by number of overflows and their rank by gallons'>",
-         f"<text x='{xl}' y='16' font-size='12' text-anchor='end' fill='#5d5a52' font-family='IBM Plex Mono,monospace'>RANK BY NUMBER OF OVERFLOWS</text>",
-         f"<text x='{xr}' y='16' font-size='12' fill='#5d5a52' font-family='IBM Plex Mono,monospace'>RANK BY REPORTED GALLONS</text>"]
+         f"<text x='{xl}' y='16' font-size='12' text-anchor='end' fill='#5f6e83' font-family='IBM Plex Mono,monospace'>Rank by number of overflows</text>",
+         f"<text x='{xr}' y='16' font-size='12' fill='#5f6e83' font-family='IBM Plex Mono,monospace'>Rank by reported gallons</text>"]
     for g in (1, 10, 100, 1000):
         if g <= worst:
-            s.append(f"<line x1='{xr}' x2='{xr + 8}' y1='{yr(g):.1f}' y2='{yr(g):.1f}' stroke='#5d5a52'/>"
-                     f"<text x='{xr + 12}' y='{yr(g) + 4:.1f}' font-size='11' fill='#5d5a52' font-family='IBM Plex Mono,monospace'>#{g:,}</text>")
-    s.append(f"<line x1='{xr}' x2='{xr}' y1='{pad}' y2='{H - pad}' stroke='#1a1a17'/>")
+            s.append(f"<line x1='{xr}' x2='{xr + 8}' y1='{yr(g):.1f}' y2='{yr(g):.1f}' stroke='#9fb0c4'/>"
+                     f"<text x='{xr + 12}' y='{yr(g) + 4:.1f}' font-size='11' fill='#5f6e83' font-family='IBM Plex Mono,monospace'>#{g:,}</text>")
+    s.append(f"<line x1='{xr}' x2='{xr}' y1='{pad}' y2='{H - pad}' stroke='#9fb0c4'/>")
     for i, r in enumerate(top_):
         g = int(r["rank_by_gallons"])
-        col = "#b5651d" if g > 100 else "#1a1a17"
+        col = "#c63a2b" if g > 100 else "#0d2a52"
         s.append(f"<g class='row'><title>{escape(r['address'])}: {r['count']} overflows, {float(r['gallons']):,.0f} gallons recorded. "
                  f"#{r['rank_by_count']} by count, #{g:,} by gallons</title>"
                  f"<text x='{xl - 12}' y='{yl(i) + 4:.1f}' font-size='13' text-anchor='end'>#{r['rank_by_count']} {escape(r['address'].title())} "
-                 f"<tspan fill='#5d5a52'>({r['count']})</tspan></text>"
+                 f"<tspan fill='#5f6e83'>({r['count']})</tspan></text>"
                  f"<line x1='{xl}' x2='{xr}' y1='{yl(i):.1f}' y2='{yr(g):.1f}' stroke='{col}' stroke-width='2'/>"
-                 f"<circle cx='{xl}' cy='{yl(i):.1f}' r='4' fill='#1a1a17'/><circle cx='{xr}' cy='{yr(g):.1f}' r='4' fill='{col}'/>"
+                 f"<circle cx='{xl}' cy='{yl(i):.1f}' r='4' fill='#0d2a52'/><circle cx='{xr}' cy='{yr(g):.1f}' r='4' fill='{col}'/>"
                  f"<text x='{xr + 60}' y='{yr(g) + 4:.1f}' font-size='12' fill='{col}' font-weight='600'>#{g:,}</text></g>")
     s.append("</svg>")
     dropped = sum(int(r["rank_by_gallons"]) > 100 for r in top_)
     return (f"<p class='intro'><b>{dropped} of the {n} places with the most overflows rank below #100 by gallons.</b> "
-            "Orange lines fall outside the gallon top 100. Hover a line for the numbers.</p>" + "".join(s))
+            "Red lines fall outside the gallon top 100. Hover a line for the numbers.</p>" + "".join(s))
 
 watch_line = (f"Places were ranked using only overflows before {repeat_mod.TEST:%B %Y}. {test['hits_in_top']} of the top {test['top']} "
               f"overflowed again in the next 12 months, against {float(test['base_rate']):.0%} of all known addresses.")
 
+# front page: skyline, the "follow the promise" chart, the waiting areas card and the lift station ledger
+
+def skyline_svg():
+    """A flat Houston-ish skyline over a sewer line, drawn from a fixed seed so every build is the same."""
+    import random
+    from math import exp
+    rnd, W, G = random.Random(11), 1440, 178
+    def layer(color, cx, spread, base, peak, wmin, wmax, gap, tops=False):
+        out, x = [], -10
+        while x < W:
+            w = rnd.randint(wmin, wmax)
+            h = int(base * rnd.uniform(.5, 1.1) + peak * exp(-((x + w / 2 - cx) / spread) ** 2) * rnd.uniform(.6, 1))
+            out.append(f"<rect x='{x}' y='{G - h}' width='{w}' height='{h + 2}'/>")
+            if tops and h > 70:
+                k = rnd.random()
+                if k < .3:
+                    out.append(f"<rect x='{x + w * .2:.0f}' y='{G - h - 12}' width='{w * .6:.0f}' height='14'/>")
+                elif k < .5:
+                    out.append(f"<rect x='{x + w / 2 - 1:.0f}' y='{G - h - 26}' width='2' height='28'/>")
+                elif k < .7:
+                    out.append(f"<polygon points='{x},{G - h} {x + w},{G - h - 16} {x + w},{G - h}'/>")
+            x += w + rnd.randint(0, gap)
+        return f"<g fill='{color}'>{''.join(out)}</g>"
+    shafts = "".join(f"<rect x='{x}' y='{G + 4}' width='6' height='20' fill='#1d4a7f'/><rect x='{x - 4}' y='{G + 2}' width='14' height='3' rx='1.5' fill='#3d6fa6'/>"
+                     for x in range(150, W, 260))
+    return (f"<svg class='skyline' viewBox='0 0 {W} 232' preserveAspectRatio='xMidYMax slice' aria-hidden='true' focusable='false'>"
+            + layer("#d3e4f3", 760, 520, 46, 70, 26, 58, 4)
+            + layer("#a9cbe9", 760, 300, 28, 112, 22, 46, 10, tops=True)
+            + layer("#1b8fd2", 760, 150, 10, 140, 20, 38, 18, tops=True)
+            + layer("#16386a", 760, 900, 16, 8, 30, 80, 24)
+            + f"<rect x='0' y='{G}' width='{W}' height='{232 - G}' fill='#0d2a52'/>"
+            + f"<rect x='0' y='{G + 24}' width='{W}' height='9' rx='4.5' fill='#1d4a7f'/>{shafts}</svg>")
+
+follow = []
+for pid in sorted({x["project_id"] for x in placebo}):
+    p = next(x for x in projects if x["project_id"] == pid)
+    group = {n for n in p["ls_names"].split(";") if n}
+    here = [r for r in rows if r["area"] in group]
+    n_m, g_m = Counter(r["date"][:7] for r in here), Counter()
+    for r in here:
+        if r["zero_flag"] != "1" and r["gallons"]:
+            g_m[r["date"][:7]] += float(r["gallons"])
+    other = Counter(r["date"][:7] for r in rows if r["area"] and r["area"] not in group)
+    v, line, _ = verdict(pid)
+    follow.append({"id": pid, "name": project_name(ledger_by[pid]) if pid in ledger_by else "; ".join(sorted(group)),
+                   "d": month_i[p["completion_date"][:7]], "n": [n_m[m] for m in TMONTHS],
+                   "g": [round(g_m[m]) for m in TMONTHS], "e": [other[m] for m in TMONTHS],
+                   "z": sum(r["zero_flag"] == "1" for r in here), "test": f"Random-group test: {v} {line}"})
+
+top_wait = max(int(a["overflows"]) for a in waiting)
+waiting_html = ("<p><span class='chip wait'>Project in design, no approved deadline</span></p>"
+    "<p class='sub' style='font-size:14px'>Overflows since April 2021 inside each capacity area the FY2026 annual report lists this way.</p>"
+    "<ul class='waitlist'>" + "".join(
+        f"<li><b>Area {escape(a['area'])}</b><span class='bt' title='{a['overflows_last_12_months']} in the last 12 months'>"
+        f"<i style='width:{100 * int(a['overflows']) / top_wait:.0f}%'></i></span><span class='n'>{a['overflows']}</span></li>"
+        for a in sorted(waiting, key=lambda a: -int(a["overflows"])))
+    + f"</ul><p class='fine'>The report says the plan was submitted on March 31, 2023 and is being discussed with EPA. "
+    f"<a class='src' href='{annual_url}#page=24'>p.24</a> · <a href='#areas'>All capacity areas</a></p>")
+
+def quarter(m):
+    return f"{m[:4]} Q{(int(m[5:7]) - 1) // 3 + 1}"
+QUARTERS = list(dict.fromkeys(quarter(m) for m in TMONTHS))
+if sum(quarter(m) == QUARTERS[-1] for m in TMONTHS) < 3:
+    QUARTERS.pop()  # a partial quarter would look like a drop
+on_map = defaultdict(set)
+for r in read("station_map.csv"):
+    if r["name_on_map"]:
+        on_map[r["project_id"]].add(r["name_on_map"])
+area_q = Counter((r["area"], quarter(r["date"][:7])) for r in rows if r["area"])
+
+def spark(values, mark=None):
+    W, H, top = 132, 32, max(max(values), 1)
+    pts = [(i * (W - 6) / (len(values) - 1) + 3, H - 4 - v * (H - 10) / top) for i, v in enumerate(values)]
+    line = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    m = ""
+    if mark is not None:
+        m = f"<line x1='{pts[mark][0]:.1f}' x2='{pts[mark][0]:.1f}' y1='2' y2='{H - 2}' stroke='#1d7f49' stroke-width='1.5' stroke-dasharray='3 2'/>"
+    busiest = max(range(len(values)), key=lambda i: values[i])
+    label = (f"Overflows per quarter, {QUARTERS[0]} to {QUARTERS[-1]}: {sum(values)} in all, "
+             f"most in {QUARTERS[busiest]} ({values[busiest]}), {values[-1]} in {QUARTERS[-1]}")
+    return (f"<svg class='spark' width='{W}' height='{H}' viewBox='0 0 {W} {H}' role='img' aria-label='{label}'>{m}"
+            f"<polyline points='{line}' fill='none' stroke='#0d2a52' stroke-width='1.5' stroke-linejoin='round'/>"
+            f"<circle cx='{pts[-1][0]:.1f}' cy='{pts[-1][1]:.1f}' r='2.5' fill='#c63a2b'/></svg>")
+
+ls_rows = []
+for p in ledger:
+    pid = p["project_id"]
+    year = p["latest_listed_date"][:4]
+    if not pid.startswith("LS") or (p["status"] == "Complete" and not (year.isdigit() and year >= "2024")):
+        continue
+    names = on_map.get(pid, set())
+    if names:
+        vals = [sum(area_q[(a, q)] for a in names) for q in QUARTERS]
+        full = len(p["latest_listed_date"]) == 10 and p["status"] == "Complete"
+        mark = QUARTERS.index(quarter(p["latest_listed_date"][:7])) if full and quarter(p["latest_listed_date"][:7]) in QUARTERS else None
+        trend = spark(vals, mark)
+    else:
+        trend = "<small>stations not on the city map</small>"
+    e = evidence.get(pid)
+    last12 = e["overflows_last_12_months"] if e and e["overflows_last_12_months"] != "" else "not mapped"
+    after = p["months_after_deadline"]
+    after = f"<span class='chip bad'>+{after} months</span>" if after not in ("", "0") else ("0" if after == "0" else "<small>none listed</small>")
+    src = annual.get(p["latest_source_file"])
+    src = f"<a class='src' href='{escape(src)}#page={p['latest_page']}'>p.{p['latest_page']}</a>" if src else ""
+    ls_rows.append(f"<tr><td><b>{pid}</b><br><small>{escape(project_name(p))}</small></td><td>{status_chip(p['status'])}</td>"
+                   f"<td class='num'>{escape(p['latest_listed_date'])}</td><td>{after}</td><td>{trend}</td><td class='num'>{last12}</td><td>{src}</td></tr>")
+ls_ledger = ("<div class='card' style='padding:8px 8px 16px'><div class='table-scroll'><table class='ledger'><tr><th>Project and stations</th><th>Status</th><th>Listed date</th>"
+             f"<th>After first deadline</th><th>Overflows by quarter</th><th>Last 12 months</th><th>Source</th></tr>{''.join(ls_rows)}</table></div>"
+             f"<div class='seeall' style='padding:0 12px'><span class='fine' style='margin:0'>Dashed green line: the quarter the project was listed complete. Red dot: the latest full quarter.</span>"
+             f"<a class='btn btn-ghost btn-sm' href='ledger.html'>All {len(ledger)} projects</a></div></div>")
+
 for key, value in {
+    "@SKYLINE@": skyline_svg(), "@FOLLOW@": js({"p": follow}), "@WAITING@": waiting_html, "@LSLEDGER@": ls_ledger,
     "@AREAS@": areas_html, "@CDGEO@": js(area_geo),
     "@WATCH@": watch_html,
     "@LEDGER@": ledger_summary,
@@ -423,19 +548,21 @@ for key, value in {
     "@CDSTATUS@": js({a["area"]: a["status_fy2026"] for a in areas}), "@PTS@": js(pts), "@PADDR@": js(paddr),
     "@PCAUSE@": js(pcause), "@SRC@": js(src_files), "@MONTHS@": js(TMONTHS), "@AREAPROJ@": js(area_proj),
     "@TOP@": js(top_places), "@WATCHPTS@": js(watch_pts), "@SUGGEST@": js(suggest),
-    "@UNPLACED@": str(total - with_point), "@SITENAV@": nav("index.html", bare=True),
+    "@UNPLACED@": str(total - with_point),
     "@NANNUAL@": str(len(annual)), "@WATCHLINE@": watch_line, "@SLIP@": slip_svg(late), "@SLOPE@": slope_svg(rank),
 }.items():
     page = page.replace(key, value)
 os.makedirs("docs", exist_ok=True)
-open("docs/index.html", "w", encoding="utf-8").write(page)
+open("docs/index.html", "w", encoding="utf-8").write(shell(page, "index", full=True))
 print(len(features), "areas,", len(page) // 1024, "KB")
 
 # one page per compared project, and a printable brief
 STYLE = ("<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-         "<style>body{font:15px/1.45 system-ui,sans-serif;max-width:860px;margin:auto;padding:16px;color:#1b1b1b}"
-         "table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:3px 8px;text-align:left}"
-         "svg{width:100%;height:auto}@media print{body{font-size:12px;padding:0}a{color:#000}}@media(max-width:700px){table{display:block;overflow-x:auto;font-size:13px}}body{overflow-wrap:anywhere}</style>")
+         "<style>main.page svg{width:100%;height:auto}.crumb{font-size:14px;color:var(--muted);margin:0 0 12px}"
+         "main.page p.big,main.page>p{max-width:76ch}</style>")
+
+def write(path, html, active):
+    open(path, "w", encoding="utf-8").write(shell("<!doctype html>" + html, active))
 
 def link(e):
     url = urls.get(e["source_file"])
@@ -447,13 +574,13 @@ def chart(events, done):
     counts = Counter(e["date"][:7] for e in events)
     top_n, w = max(counts.values()), 800 / len(MONTHS)
     bars = "".join(f"<rect x='{i * w:.1f}' y='{150 - counts[m] * 140 / top_n:.1f}' width='{w - 2:.1f}' "
-                   f"height='{counts[m] * 140 / top_n:.1f}' fill='{'#cb181d' if m > done[:7] else '#777'}'>"
+                   f"height='{counts[m] * 140 / top_n:.1f}' rx='1' fill='{'#c63a2b' if m > done[:7] else '#9fb0c4'}'>"
                    f"<title>{m}: {counts[m]}</title></rect>" for i, m in enumerate(MONTHS))
     x = (MONTHS.index(done[:7]) + 0.5) * w
-    years = "".join(f"<text x='{MONTHS.index(f'{y}-01') * w:.1f}' y='168' font-size='12'>{y}</text>" for y in range(2022, 2027))
+    years = "".join(f"<text x='{MONTHS.index(f'{y}-01') * w:.1f}' y='168' font-size='12' fill='#5f6e83' font-family='IBM Plex Mono,monospace'>{y}</text>" for y in range(2022, 2027))
     return (f"<svg viewBox='0 0 800 175' role='img' aria-label='Overflows per month'>{bars}{years}"
-            f"<line x1='{x:.1f}' x2='{x:.1f}' y1='0' y2='150' stroke='#0645ad' stroke-width='2' stroke-dasharray='5 4'/>"
-            f"<text x='0' y='12' font-size='12'>Tallest bar: {top_n}</text></svg>")
+            f"<line x1='{x:.1f}' x2='{x:.1f}' y1='0' y2='150' stroke='#1d7f49' stroke-width='2' stroke-dasharray='5 4'/>"
+            f"<text x='0' y='12' font-size='12' fill='#5f6e83'>Tallest bar: {top_n}</text></svg>")
 
 
 def move_date(events, group, done):
@@ -479,17 +606,17 @@ for p in projects:
     events = sorted((r for r in rows if r["area"] in group), key=lambda r: r["date"], reverse=True)
     if not events:
         continue
-    body = (f"<title>{pid} overflows</title>{STYLE}{nav(None)}"
+    body = (f"<title>{pid} overflows</title>{STYLE}<p class='crumb'><a href='index.html#projects'>Completed projects</a> / {pid}</p>"
             f"<h1>{pid}: reported complete {p['completion_date']}</h1><p>Stations: {escape('; '.join(sorted(group)))}.</p>"
-            + check(pid) + "<h2>Overflows per month</h2><p>The dashed line marks the reported completion. Red bars are later months. "
+            + check(pid) + "<h2>Overflows per month</h2><p>The dashed green line marks the reported completion. Red bars are later months. "
             "A change does not show that the project caused it.</p>" + chart(events, p["completion_date"])
             + move_date(events, group, p["completion_date"])
             + "<h2>Every overflow in these areas</h2>"
-            + "<table><tr><th>Date</th><th>Address</th><th>Cause</th><th>Gallons</th><th>Source</th></tr>"
+            + "<div class='table-scroll'><table><tr><th>Date</th><th>Address</th><th>Cause</th><th>Gallons</th><th>Source</th></tr>"
             + "".join(f"<tr><td>{e['date']}</td><td>{escape(e['address'])}</td><td>{escape(e['cause'])}</td>"
                       f"<td>{'not calculated' if e['zero_flag'] == '1' else escape(e['gallons'])}</td><td>{link(e)}</td></tr>" for e in events)
-            + "</table>")
-    open(f"docs/project-{pid}.html", "w", encoding="utf-8").write("<!doctype html>" + body)
+            + "</table></div>")
+    write(f"docs/project-{pid}.html", body, "project")
 
 summary = []
 for p in projects:
@@ -508,7 +635,7 @@ BRIEF_PRINT = ("<style>@media print{@page{size:letter;margin:.3in}"
                "p,li{margin:1.5pt 0}ul{margin:1.5pt 0;padding-left:13pt}"
                "table{font-size:8.5pt;margin:2pt 0}td,th{padding:.5pt 4pt}"
                "h1,h2,p,ul,li,table,tr{break-inside:avoid;page-break-inside:avoid}}</style>")
-brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}{BRIEF_PRINT}{nav('brief.html')}"
+brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}{BRIEF_PRINT}"
          "<h1>Houston sewage overflows: follow-through summary</h1>"
          f"<p>{total:,} overflows in the city's monthly reports, April 2021 to October 2026. {zero / total:.1%} have no calculated volume.</p>"
          "<h2>The promise ledger</h2>"
@@ -529,10 +656,10 @@ brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}{BRIEF_
          "<li>Counts are reported overflows. Reporting practice may change.</li></ul>"
          f"<p>Data and code: <a href='{REPO}'>{REPO}</a> · <a href='methods.html'>Methods and limits</a> · "
          "<a href='resumen.html' lang='es'>Resumen en español</a></p>")
-open("docs/brief.html", "w", encoding="utf-8").write("<!doctype html>" + brief)
+write("docs/brief.html", brief, "brief")
 print("project pages and brief written")
 
-open("docs/ledger.html", "w", encoding="utf-8").write("<!doctype html>" + ledger_page.replace("{STYLE}", STYLE))
+write("docs/ledger.html", ledger_page.replace("{STYLE}", STYLE), "ledger")
 print("ledger page written")
 
 # methods and limits page, and a Spanish version of the brief. Numbers come from the CSVs.
@@ -547,7 +674,7 @@ not_mapped = [p["project_id"] for p in projects if not p["ls_names"]]
 clinton = {r["year"]: r for r in read("data/clinton_check.csv") if r["radius_km"] == "1.0"} if os.path.exists("data/clinton_check.csv") else {}
 DD = f"{REPO}/blob/main/docs/data_dictionary.md"
 
-methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}{nav('methods.html')}"
+methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}<p class='eyebrow'>How this was built</p>"
     "<h1>Methods and limits</h1>"
     "<p>How the dataset and every result on this site were built, how we checked them, and what they cannot show. "
     f"All code and data are public: <a href='{REPO}'>{REPO}</a>. Run <code>python run_all.py</code> to rebuild everything from the city's files.</p>"
@@ -639,7 +766,7 @@ methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}{nav('metho
     "<h2>Credit</h2>"
     "<p>Bayou City Waterkeeper and the CEA Engineers review came first. This work adds a downloadable dataset with source pages and a "
     f"project-by-project comparison. Field definitions: <a href='{DD}'>data dictionary</a>. Code drafted with Claude (Anthropic).</p></html>")
-open("docs/methods.html", "w", encoding="utf-8").write("<!doctype html>" + methods)
+write("docs/methods.html", methods, "methods")
 
 # Spanish summary: the same numbers as the brief.
 NUMEROS = "Ningún Uno Dos Tres Cuatro Cinco Seis Siete Ocho Nueve Diez".split()
@@ -659,7 +786,7 @@ for p in projects:
     resumen_rows.append((p["project_id"], fecha(p["completion_date"]), f"{x['before']} a {x['after']}",
                          f"{round(int(x['window_days']) / 30.44)} meses de cada lado", "menos de 0.1%" if share < 0.001 else f"{share:.0%}"))
 waiting_names = [a["area"] for a in waiting]
-resumen = (f"<html lang='es'><title>Desbordamientos de aguas residuales en Houston: resumen</title>{STYLE}{nav('resumen.html')}"
+resumen = (f"<html lang='es'><title>Desbordamientos de aguas residuales en Houston: resumen</title>{STYLE}"
     "<h1>Desbordamientos de aguas residuales en Houston: ¿se cumplieron los arreglos?</h1>"
     "<p>En 2021, Houston firmó un decreto de consentimiento federal (un acuerdo ante un tribunal con la EPA) para reducir los desbordamientos "
     "del alcantarillado sanitario. Cada mes, la ciudad publica una lista de cada desbordamiento. Cada año, publica un informe sobre cada proyecto. "
@@ -707,5 +834,5 @@ resumen = (f"<html lang='es'><title>Desbordamientos de aguas residuales en Houst
     "Bayou City Waterkeeper ya publica un <a href='https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/'>mapa de estos desbordamientos</a>. "
     f"Datos y código: <a href='{REPO}'>{REPO}</a> · <a href='brief.html' lang='en'>English version</a> · "
     "<a href='methods.html' lang='en'>Methods (English)</a></p></html>")
-open("docs/resumen.html", "w", encoding="utf-8").write("<!doctype html>" + resumen)
+write("docs/resumen.html", resumen, "resumen")
 print("methods page and Spanish summary written")

@@ -113,8 +113,9 @@ const [b, a, promises] = await Promise.all(["check_data.json", "act_data.json", 
   .catch(e => { $("facts").textContent = T("The data could not be loaded. Reload the page.", "No se pudieron cargar los datos. Vuelva a cargar la página."); throw e; });
 base = b; act = a; engine = createEngine(base, act);
 map = L.map("map").setView([29.76, -95.37], 10);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors" }).addTo(map);
 layer = L.layerGroup().addTo(map);
+window.htx3d?.(map, { title: "Take action in 3D", caption: "The spot you picked and the overflows around it." });
 map.on("click", e => show(e.latlng.lat, e.latlng.lng, `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`));
 const search = () => {
   const q = $("q").value.trim();

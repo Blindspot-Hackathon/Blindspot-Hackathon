@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 
 from alerts import district_of
-from sitenav import nav
+from shell import apply
 
 o = pd.read_csv("data/city/overflows.csv.gz", low_memory=False)
 o["d"] = pd.to_datetime(o.START_DATE, errors="coerce")
@@ -31,11 +31,10 @@ LOW, HIGH = 2_913, 13_000
 page = f"""<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Private sewer lines: the part of the problem left out</title>
-<style>body{{font:14px/1.45 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:14px}}table{{border-collapse:collapse;width:100%;margin:6px 0 14px}}
+<style>main.page{{max-width:860px}}table{{border-collapse:collapse;width:100%;margin:6px 0 14px}}
 td,th{{border:1px solid #bbb;padding:3px 7px;text-align:right}}td:first-child,th:first-child{{text-align:left}}h1{{font-size:1.5em}}h2{{font-size:1.1em;margin:1.2em 0 .3em}}
 @media print{{.noprint{{display:none}}body{{font-size:11px}}}}</style>
-{nav("private.html")}
-<p class="noprint"><button onclick="print()">Print</button></p>
+<p class="noprint"><button class="btn btn-ghost btn-sm" onclick="print()">Print</button></p>
 <h1>Most recorded overflows are on private property</h1>
 <p><b>{private:,} of {total:,}</b> overflows in the city's records from May 2021 through April 2026 ({private / total:.0%}) are marked as being on the private system.
 The 2021 consent decree work is aimed at the public system. These are overflow records, not a count of homes: one address can appear more than once.</p>
@@ -57,5 +56,5 @@ The 2021 consent decree work is aimed at the public system. These are overflow r
 <p>Source: City of Houston map server (geohwp.houstontx.gov). Counts are totals, not rates, so larger areas tend to rank higher. Private-property addresses are not published here.
 These records do not show why a line failed or who was harmed.</p>
 """
-Path("docs/private.html").write_text(page, encoding="utf-8")
+Path("docs/private.html").write_text(apply(page, "private"), encoding="utf-8")
 print(f"{private:,} of {total:,} private; districts {o.district.value_counts().shape[0]}")

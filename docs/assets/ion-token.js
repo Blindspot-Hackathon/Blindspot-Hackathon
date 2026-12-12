@@ -1,0 +1,2 @@
+/* Cesium ion token for the 3D buildings (limited to this site in the ion dashboard). */
+window.HTX_ION_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6IkE4dEJka2JBanM4QTNGNm0iLCJqdGkiOiJlY2QwYTI2ZS1jYmNiLTQyYWYtODJhYi1mOWFkMjBmMjZlNWQiLCJpZCI6NTU0MzYwLCJpc3MiOiJodHRwczovL2FwaS5jZXNpdW0uY29tIiwiYXVkIjoidW5kZWZpbmVkX2RlZmF1bHQiLCJpYXQiOjE3OTUyOTkxMTB9.HdsMGQhbSg1xHDY4uEIWpLyDs29SfioNMfSjXiE4DWg";

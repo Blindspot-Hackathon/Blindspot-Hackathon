@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from sitenav import nav
+from shell import apply
 
 CIVIC = Path("data/civic")
 
@@ -107,6 +107,6 @@ data = {
     },
 }
 Path("docs/act_data.json").write_text(json.dumps(data, separators=(",", ":")))
-Path("docs/act.html").write_text(Path("act_template.html").read_text().replace("@SITENAV@", nav("act.html")))
+Path("docs/act.html").write_text(apply(Path("act_template.html").read_text(), "act"))
 print(f"city records to {city_end}; {len(recent)} newer report overflows placed, "
       f"{data['recentUnplaced']} not placed; reports to {data['reportsEnd']}")
