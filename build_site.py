@@ -182,7 +182,16 @@ ledger_summary = (
     + "<p><a href='ledger.html'>see every project, its date history and the overflows in its service areas</a></p>")
 
 body_rows = []
-for p in ledger:
+stations = defaultdict(list)
+for r in read("station_map.csv"):
+    stations[r["project_id"]].append(r["name_in_report"])
+
+def project_name(p):
+    if p["project_id"] in stations:
+        return ", ".join(stations[p["project_id"]])
+    return p["name"].replace(" | ", " ").replace("d iversion", "diversion")
+
+for p in sorted(ledger, key=lambda p: (["LS", "FM", "CP"].index(p["project_id"][:2]), p["project_id"])):
     e = evidence.get(p["project_id"])
     near = "not mapped"
     if e and e["overflows_last_12_months"] != "":
@@ -195,7 +204,7 @@ for p in ledger:
         sources += "<br>" + cite(p["deadline_source_file"], p["deadline_page"], "first deadline")
     if p["extension_on_file"].startswith("60"):
         sources += "<br>" + cite("005-cd_annual_report_fy2024.pdf", 126, "extension")
-    body_rows.append(f"<tr><td><b>{p['project_id']}</b><br><small>{escape(p['name'].replace(' | ', ', '))}</small></td>"
+    body_rows.append(f"<tr><td><b>{p['project_id']}</b><br><small>{escape(project_name(p))}</small></td>"
                      f"<td>{escape(p['status'])}</td><td>{escape(p['date_history'])}</td><td>{p['months_after_deadline']}</td>"
                      f"<td>{near}</td><td>{sources}</td></tr>")
 ledger_page = (f"<title>Promise ledger</title>{{STYLE}}<p><a href='index.html'>Back to the map</a></p><h1>Promise ledger</h1>"
