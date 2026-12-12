@@ -1,0 +1,33 @@
+name: Check for new city reports
+on:
+  schedule:
+    - cron: "23 11 * * *"   # once a day, about 5 or 6 a.m. in Houston
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install requests beautifulsoup4 pdfplumber pandas
+      - run: python refresh.py
+      - run: node --test tests/engine.test.mjs
+      - name: Publish if anything changed
+        run: |
+          git add data/overflows.csv data/locations.csv data/sources.csv data/validation.csv docs/act_data.json docs/feeds
+          if git diff --cached --quiet; then echo "No new records."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh records from the city's monthly reports"
+          git pull --rebase
+          git push
