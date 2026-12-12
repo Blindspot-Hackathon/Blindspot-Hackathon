@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check my block: Houston sewage overflows</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:14px;color:#1a1a1a}
+h1{margin:.2em 0}h2{font-size:1.05em;margin:1em 0 .3em}
+#map{height:360px;border:1px solid #bbb}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}input[type=text]{flex:1;min-width:200px;padding:7px}
+button{padding:7px 12px;cursor:pointer}
+.big{display:flex;gap:10px;flex-wrap:wrap}.big div{border:1px solid #ccc;border-radius:6px;padding:8px 12px;flex:1;min-width:150px}
+.big b{display:block;font-size:1.7em}textarea{width:100%;height:250px;font:13px/1.4 system-ui;box-sizing:border-box}
+.note{color:#555;font-size:.88em}
+@media print{@page{size:letter;margin:.5in}body{font-size:11px;padding:0}.noprint,#map{display:none}
+.big b{font-size:1.3em}textarea{display:none}#letterPrint{display:block!important}h2{margin:.5em 0 .2em}}
+#letterPrint{display:none;white-space:pre-wrap;border-top:1px solid #999;padding-top:6px}
+</style>
+<p class="noprint"><a href="index.html">Home</a> · <a href="ledger.html">Promise ledger</a> · <a href="city.html">Every census tract</a></p>
+<h1>Check my block</h1>
+<p>Tap the map, use your location, or type a street address. You will see recorded sewage overflows within a quarter mile from May 2021 through April 2026.</p>
+<div class="row noprint"><input type="text" id="q" placeholder="Street address in Houston"><button id="go">Find</button><button id="me">Use my location</button></div>
+<p class="note noprint">A typed address is sent to OpenStreetMap to find it on the map. A spot you tap is calculated in your browser; map images come from OpenStreetMap.</p>
+<div id="map"></div>
+<div id="out"></div>
+<p class="note">Sources: City of Houston sewer map server (overflows, city limits, council districts), TCEQ and USGS E. coli results from the Water Quality Portal. Private-property records are shown only as approximate locations. An overflow near you is not proof of a violation, and a bacteria reading cannot be traced to any particular overflow.</p>
+<script>
+let D, map, layer;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const miles=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.hypot(x,y)*3958.8};
+function inRing(x,y,ring){let i=false;for(let j=0,k=ring.length-1;j<ring.length;k=j++){const[a,b]=ring[j],[c,d]=ring[k];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)i=!i}return i}
+function find(fc,lat,lon){return fc.features.find(f=>{const g=f.geometry,P=g.type==='Polygon'?[g.coordinates]:g.coordinates;return P.some(p=>inRing(lon,lat,p[0])&&!p.slice(1).some(h=>inRing(lon,lat,h)))})}
+function show(lat,lon,label){
+  map.setView([lat,lon],15);layer.clearLayers();
+  L.circle([lat,lon],{radius:402,color:'#333',fill:false}).addTo(layer);
+  const near=D.points.filter(p=>miles(lat,lon,p[0],p[1])<=.25);
+  near.forEach(p=>L.circleMarker([p[0],p[1]],{radius:4,weight:1,color:p[4]==1||p[4]==2?'#c0392b':'#2c6fbb'}).addTo(layer));
+  const n=near.length,pub=near.filter(p=>p[3]).length,wet=near.filter(p=>p[4]==1||p[4]==2).length;
+  const last=near.map(p=>p[2]).sort().pop()||'none';
+  const c={};near.forEach(p=>c[D.causes[p[5]]]=(c[D.causes[p[5]]]||0)+1);
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const years={};near.forEach(p=>{const y=+p[2].slice(0,4)-(+p[2].slice(5)<5?1:0);years[y]=(years[y]||0)+1});
+  const w=D.water.map(s=>[miles(lat,lon,s[0],s[1]),s]).sort((a,b)=>a[0]-b[0])[0];
+  const inCity=!!find(D.city,lat,lon),dist=find(D.districts,lat,lon),area=find(D.areas,lat,lon);
+  const district=dist?dist.properties.DISTRICT:null;
+  const where=label||`${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+  let h=`<h2>${esc(where)}</h2>`;
+  if(!inCity)h+=`<p><b>This spot appears to be outside Houston's full-service city limits.</b> A utility district or another city may run the sewers, and the city's records here may be incomplete. Check your water bill for the provider.</p>`;
+  h+=`<div class="big"><div><b>${n}</b>overflow${n===1?'':'s'} within ¼ mile in 5 years</div><div><b>${wet}</b>entered a storm drain or reached water</div><div><b>${n-pub}</b>on private property, ${pub} on the public system</div></div>`;
+  if(n)h+=`<p>Most recent: ${last}. Main recorded causes: ${top.map(t=>`${esc(t[0])} (${t[1]})`).join(', ')}. By year starting each May: ${Object.keys(years).sort().map(y=>`${y}: ${years[y]}`).join(', ')}.</p>`;
+  else h+=`<p>No overflow is recorded here in this period. That does not show the pipes are sound.</p>`;
+  if(area)h+=`<p>This spot is inside consent decree capacity ${esc(area.properties.name)}${area.properties.status?': '+esc(area.properties.status.toLowerCase()):''}.</p>`;
+  if(w){const s=w[1];h+=`<h2>Nearest bacteria monitoring site (${w[0].toFixed(1)} miles)</h2><p>${esc(s[2])}. Latest E. coli result: <b>${s[4].toLocaleString()}</b> on ${s[3]}. Since 2024, ${s[6]} of ${s[5]} samples were above 399, the Texas single-sample recreation criterion. This is a past reading, not today's water.</p>`}
+  h+=`<h2>What to do</h2><ul><li>Call <b>311</b> (or 713-837-0311) to report sewage now, and keep the request number.</li><li>Keep children and pets out of standing sewage.</li><li>Pipes on your property are generally the owner's responsibility. Pipes in the public right-of-way belong to Houston Public Works (<a href="https://houstonpublicworks.org/protect-our-pipes">city guidance</a>).</li></ul>`;
+  const letter=`To: Houston City Council Member, ${district?'District '+district:'[your district]'}\n\nI am writing about sewage overflows near ${where}.\n\nCity records show ${n} sanitary sewer overflow${n===1?'':'s'} within a quarter mile from May 2021 through April 2026: ${pub} on the public system and ${n-pub} on private property. Of these, ${wet} entered a storm drain or reached water.${area?` The location is inside consent decree capacity ${area.properties.name}${area.properties.status?' ('+area.properties.status.toLowerCase()+')':''}.`:''}\n\nI ask your office to tell me:\n1. What has been done about these overflows, and what work is scheduled, with dates?\n2. What help is available for residents whose private sewer lines are failing?\n3. Will the city publish private-property overflows alongside its monthly reports?\n\nThank you.\n[Your name]\n[Your contact information]`;
+  h+=`<h2>Letter to your council member</h2><textarea id="letter" class="noprint"></textarea><div id="letterPrint"></div><div class="row noprint"><button id="copy">Copy letter</button><button onclick="print()">Print one page</button><a href="https://www.houstontx.gov/council/">Council member contacts</a></div>`;
+  $('out').innerHTML=h;const t=$('letter');t.value=letter;$('letterPrint').textContent=letter;
+  t.oninput=()=>$('letterPrint').textContent=t.value;
+  $('copy').onclick=()=>navigator.clipboard.writeText(t.value).then(()=>$('copy').textContent='Copied');
+  history.replaceState(null,'',`#${lat.toFixed(4)},${lon.toFixed(4)}`);
+}
+fetch('check_data.json').then(r=>r.json()).then(d=>{D=d;
+  map=L.map('map').setView([29.76,-95.37],11);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  layer=L.layerGroup().addTo(map);
+  map.on('click',e=>show(e.latlng.lat,e.latlng.lng));
+  const h=location.hash.slice(1).split(',').map(Number);if(h.length===2&&h.every(isFinite)&&h[0])show(h[0],h[1]);
+});
+$('me').onclick=()=>navigator.geolocation.getCurrentPosition(p=>show(p.coords.latitude,p.coords.longitude,'my location'),()=>alert('Location was not available. Tap the map instead.'));
+const search=()=>{const q=$('q').value.trim();if(!q)return;fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=-95.9,30.2,-94.9,29.4&bounded=1&q='+encodeURIComponent(q)).then(r=>r.json()).then(a=>a.length?show(+a[0].lat,+a[0].lon,q):alert('Address not found. Tap the map instead.')).catch(()=>alert('Search failed. Tap the map instead.'))};
+$('go').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
+</script>

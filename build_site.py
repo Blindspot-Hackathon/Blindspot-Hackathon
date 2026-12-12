@@ -161,7 +161,7 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 .big{font-size:18px}.stat{font-size:40px;font-weight:700}@media print{#map{display:none}h3{break-after:avoid}tr{break-inside:avoid}}@media(max-width:700px){table{display:block;overflow-x:auto;font-size:13px}}</style></head><body>
 <h1>Houston sewage overflows: did the fixes follow through?</h1>
 <p>Every overflow in the city's monthly consent decree reports, April 2021 to October 2026.</p>
-<p><a href="city.html">Every census tract</a> · <a href="ledger.html">Promise ledger</a> · <a href="brief.html">One-page printable summary</a></p>
+<p><a href="check.html"><b>Check my block</b></a> · <a href="city.html">Every census tract</a> · <a href="ledger.html">Promise ledger</a> · <a href="brief.html">One-page printable summary</a></p>
 <p><span class="stat">@TOTAL@</span> overflows. <span class="stat">@ZPCT@</span> have no calculated volume.</p>
 <p>The city reports 0 gallons when it saw evidence of an overflow but none was active, so volume could not be calculated. A 0 is not a measurement of zero.</p>
 @YEARS@

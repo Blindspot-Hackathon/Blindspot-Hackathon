@@ -68,3 +68,9 @@ data/ledger_rows.csv holds every table row the ledger was built from. data/annua
 - *_all: all dates in the layer. *_5y: May 2021 to April 2026.
 - low_income_share: population-weighted from block groups. public_overflows_5y_per_1000: blank under 500 residents.
 - public_gravity_main_miles, pipe_share_installed_before_1970, public_overflows_5y_per_10_miles: from data/city/pipes.csv.gz. The last is blank under 1 mile of pipe.
+
+## data/water/
+
+- `ecoli_results.csv`: station, sample date, E. coli result (MPN per 100 mL), unit as reported, organization. Harris County, 2021 onward. Holding-time rows are removed.
+- `ecoli_stations.csv`: station, name, latitude, longitude.
+- `council_districts.geojson`: Houston council district outlines (simplified).

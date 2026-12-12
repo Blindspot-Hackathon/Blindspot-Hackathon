@@ -68,3 +68,10 @@ The FY2026 report lists capacity Areas 1, 2, 3, 5, 6, 8 and 12 as having a proje
 - These are operational layers. We found no published documentation of their definitions, and record-keeping may have changed over 26 years, so do not read long-run changes as trends without checking.
 
 `pipes.csv.gz` holds 143,272 public gravity sewer mains with install date, material, diameter, rehabilitation and census tract. `data/tract_summary.csv` adds pipe miles, the share of dated pipe installed before 1970, and overflows per 10 miles. Install dates are missing for about 15% of pipes, and lengths are taken to be in feet.
+
+## Check my block
+
+`docs/check.html` shows overflows within a quarter mile of any spot (May 2021 to April 2026), whether they entered a storm drain or reached water, the nearest E. coli monitoring site, and a letter to the district council member. Rebuild with `python3 fetch_water.py && python3 build_check.py`.
+
+- E. coli results come from TCEQ and USGS through the Water Quality Portal. A reading is not attributed to any overflow and is not a current condition.
+- A typed address is sent to OpenStreetMap's search service.
