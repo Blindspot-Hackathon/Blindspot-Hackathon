@@ -129,7 +129,7 @@ svg.slip,svg.slope{width:100%;height:auto;max-width:980px;display:block;margin:1
 <body>
 <header class="top"><div class="wrap">
  <a class="brand" href="#">HOUSTON SEWER <b>FOLLOW-THROUGH</b></a>
- <nav aria-label="Sections"><a href="#check">Check a place</a><a href="#only">Only here</a><a href="#ledger">Promises</a><a href="#projects">Projects</a><a href="#rank">Gallons vs count</a><a href="#areas">Still waiting</a><a href="check.html">Check my block</a><a href="city.html">Every tract</a><a href="methods.html">Methods</a><a href="brief.html">Print summary</a><a href="resumen.html" lang="es">Español</a></nav>
+ <nav aria-label="Sections"><a href="#check">Check a place</a><a href="#only">Only here</a><a href="#ledger">Promises</a><a href="#projects">Projects</a><a href="#rank">Gallons vs count</a><a href="#areas">Still waiting</a><a href="act.html">Take action</a><a href="check.html">Check my block</a><a href="city.html">Every tract</a><a href="methods.html">Methods</a><a href="brief.html">Print summary</a><a href="resumen.html" lang="es">Español</a></nav>
 </div></header>
 
 <section class="hero"><div class="wrap">
@@ -360,7 +360,7 @@ function setSpot(lat,lon,o={}){
  else h+=`<p class="sub">This spot is outside the city's lift station service areas.</p>`;
  if(cd){const n=cd.properties.CDAREANAME;h+=`<h3>${esc(n)}</h3><p>FY2026 annual report: <b>${esc(CDSTATUS[n.split(" ")[1]]||"status not listed")}</b>. <a href="#areas">Capacity areas</a></p>`}
  if(near.length)h+=`<h3>Latest records</h3><ul class="recs">${near.slice(0,8).map(rec).join("")}</ul>${near.length>8?`<p class="sub">${near.length-8} more within a quarter mile. <a href="https://github.com/miheerparasnis-max/Blindspot-Hackathon/blob/main/data/overflows.csv">Full dataset</a></p>`:""}`;
- h+=`<p style="margin-top:18px"><button class="btn" id="copy" type="button">Copy link to this spot</button></p><p><a href="check.html#${lat.toFixed(4)},${lon.toFixed(4)}"><b>Same spot in Check my block</b></a>: private-property overflows, nearest bacteria readings, and a letter to your council member.</p>`;
+ h+=`<p style="margin-top:18px"><button class="btn" id="copy" type="button">Copy link to this spot</button></p><p><a href="act.html#at=${lat.toFixed(4)},${lon.toFixed(4)}"><b>Email your representatives about this spot</b></a></p><p><a href="check.html#${lat.toFixed(4)},${lon.toFixed(4)}"><b>Same spot in Check my block</b></a>: private-property overflows, nearest bacteria readings, and a letter to your council member.</p>`;
  h+=`<p class="fine">Overflows are placed by street address, so a few may sit up to a block away. Counts are what the city reported. A change near a project does not show the project caused it.</p>`;
  $("#panel").innerHTML=h;
  $("#copy").addEventListener("click",e=>{navigator.clipboard&&navigator.clipboard.writeText(location.href).then(()=>e.target.textContent="Link copied")});

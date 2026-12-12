@@ -18,6 +18,44 @@ def surname(name):
     return parts[-1].lower()
 
 
+def outline(geometry):
+    polys = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+    out = []
+    for poly in polys:
+        rings = []
+        for ring in poly:
+            thin = []
+            for x, y in ring:
+                p = [round(x, 4), round(y, 4)]
+                if not thin or p != thin[-1]:
+                    thin.append(p)
+            rings.append(thin)
+        out.append(rings)
+    return {"type": "MultiPolygon", "coordinates": out}
+
+
+def station_promises():
+    """The same station-to-project match the front page uses."""
+    ledger = {r["project_id"]: r for r in rows("data/ledger.csv")}
+    annual = {r["source_file"]: r["url"] for r in rows("data/annual_sources.csv")}
+    found = {}
+    for r in rows("station_map.csv"):
+        p = ledger.get(r["project_id"])
+        if not r["name_on_map"] or not p:
+            continue
+        url = annual.get(p["latest_source_file"])
+        item = {"id": p["project_id"], "status": p["status"], "listed": p["latest_listed_date"],
+                "late": int(p["months_after_deadline"] or 0), "page": int(p["latest_page"]),
+                "url": f"{url}#page={p['latest_page']}" if url else ""}
+        if item not in found.setdefault(r["name_on_map"], []):
+            found[r["name_on_map"]].append(item)
+    features = [{"type": "Feature", "geometry": outline(f["geometry"]),
+                 "properties": {"name": f["properties"]["LS_name"], "projects": found[f["properties"]["LS_name"]]}}
+                for f in json.load(open("data/boundaries.geojson"))["features"]
+                if f.get("geometry") and f["properties"].get("LS_name") in found]
+    return {"type": "FeatureCollection", "features": features}
+
+
 base = json.load(open("docs/check_data.json"))
 city_end = pd.to_datetime(pd.read_csv("data/city/overflows.csv.gz", usecols=["START_DATE"]).START_DATE,
                           errors="coerce").max().strftime("%Y-%m-%d")
@@ -42,6 +80,7 @@ data = {
     "cityEnd": city_end,
     "reportsEnd": reports.d.max().strftime("%Y-%m-%d"),
     "recent": recent,
+    "stations": station_promises(),
     "recentUnplaced": int(len(newer) - len(recent)),
     "council": rows(CIVIC / "council.csv"),
     "members": members,

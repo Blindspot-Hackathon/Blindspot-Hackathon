@@ -27,8 +27,6 @@ export function featureAt(collection, lat, lon) {
     p => inRing(lon, lat, p[0]) && !p.slice(1).some(hole => inRing(lon, lat, hole))));
 }
 
-const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
-
 function tally(points, causes) {
   const n = points.length;
   const pub = points.filter(p => p[3]).length;
@@ -79,10 +77,16 @@ export function createEngine(base, act) {
       inCity: Boolean(featureAt(base.city, lat, lon)),
       area: area ? { name: area.properties.name, status: area.properties.status } : null,
       water,
+      station: stationAt(lat, lon),
       schools: act.schools.map(s => ({ name: s[0], miles: miles(lat, lon, s[1], s[2]) }))
         .filter(s => s.miles <= radius).sort((a, b) => a.miles - b.miles),
       dataThrough: { city: act.cityEnd, reports: act.reportsEnd },
     };
+  }
+
+  function stationAt(lat, lon) {
+    const f = featureAt(act.stations, lat, lon);
+    return f ? { name: f.properties.name, projects: f.properties.projects } : null;
   }
 
   const cache = new Map();
@@ -103,52 +107,94 @@ export function createEngine(base, act) {
 
 export const ASKS = {
   council: {
-    schedule: "Tell me what work is scheduled for these overflows, with dates.",
-    lateral: "Support a repair assistance fund for residents whose private sewer lines are failing.",
-    publish: "Ask Houston Public Works to publish private-property overflows alongside its monthly reports.",
-    ledger: "Ask for a public, project-by-project list of consent decree deadlines and their status.",
+    schedule: { en: "Tell me what work is scheduled for these overflows, with dates.", es: "Dígame qué obras están programadas para estos desbordamientos, con fechas." },
+    lateral: { en: "Support a repair assistance fund for residents whose private sewer lines are failing.", es: "Apoye un fondo de ayuda para residentes cuyas líneas privadas de alcantarillado están fallando." },
+    publish: { en: "Ask Houston Public Works to publish private-property overflows alongside its monthly reports.", es: "Pida a Obras Públicas de Houston que publique los desbordamientos en propiedad privada junto con sus informes mensuales." },
+    ledger: { en: "Ask for a public, project-by-project list of consent decree deadlines and their status.", es: "Pida una lista pública, proyecto por proyecto, de los plazos del decreto por consentimiento y su estado." },
   },
   state: {
-    lateral: "Support state funding that helps homeowners repair failing private sewer lines.",
-    publish: "Support a requirement that cities report private-property sewage overflows along with public ones.",
-    oversight: "Ask TCEQ how it checks Houston's progress under the 2021 consent decree.",
-    meet: "Meet with residents in our district about repeated sewage overflows.",
+    lateral: { en: "Support state funding that helps homeowners repair failing private sewer lines.", es: "Apoye fondos estatales que ayuden a los propietarios a reparar líneas privadas de alcantarillado que fallan." },
+    publish: { en: "Support a requirement that cities report private-property sewage overflows along with public ones.", es: "Apoye que las ciudades deban reportar los desbordamientos en propiedad privada junto con los públicos." },
+    oversight: { en: "Ask TCEQ how it checks Houston's progress under the 2021 consent decree.", es: "Pregunte a la TCEQ cómo verifica el avance de Houston bajo el decreto por consentimiento de 2021." },
+    meet: { en: "Meet with residents in our district about repeated sewage overflows.", es: "Reúnase con los residentes de nuestro distrito sobre los desbordamientos repetidos." },
   },
+};
+
+export const PROJECT_ASK = {
+  en: id => `Tell me what project ${id} changed here and how the city is checking that it worked.`,
+  es: id => `Dígame qué cambió aquí el proyecto ${id} y cómo comprueba la ciudad que funcionó.`,
 };
 
 export const LEVELS = {
-  council: "City Council Member",
-  house: "State Representative",
-  senate: "State Senator",
+  council: { en: "City Council Member", es: "Concejal de la Ciudad" },
+  house: { en: "State Representative", es: "Representante Estatal" },
+  senate: { en: "State Senator", es: "Senador Estatal" },
 };
 
-export function draftEmail({ level, member, district, report, summary, asks, place, name, story, atLarge }) {
+const AREA = { council: { en: "Council District", es: "el Distrito Municipal" }, house: { en: "House District", es: "el Distrito de la Cámara" }, senate: { en: "Senate District", es: "el Distrito del Senado" } };
+
+const count = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+// What the city's annual report says about one project. It does not say whether the work succeeded.
+export function promiseText(station, project, lang = "en") {
+  const { id, status, listed, late, page, url } = project;
+  const done = status === "Complete";
+  if (lang === "es") {
+    const state = done
+      ? `como terminado${late > 0 ? `, ${count(late, "mes", "meses")} después del primer plazo publicado (contando las prórrogas que encontramos)` : ""}`
+      : `como "${status}", con la fecha ${listed}`;
+    return `Este lugar está en el área de servicio de la estación de bombeo ${station}. El informe anual de la ciudad presenta el proyecto ${id} del decreto por consentimiento ${state}. Fuente (página ${page}): ${url}`;
+  }
+  const state = done
+    ? `as complete${late > 0 ? `, ${count(late, "month", "months")} after the first deadline shown for it (allowing for extensions we found)` : ""}`
+    : `as "${status}", with the date ${listed}`;
+  return `This location is in the service area of the city's ${station} lift station. The city's annual report lists consent decree project ${id} ${state}. Source (page ${page}): ${url}`;
+}
+
+// The project most worth asking about: unfinished or late ones first.
+export function mainProject(station) {
+  if (!station?.projects.length) return null;
+  const weight = p => (p.status !== "Complete" ? 1000 : 0) + p.late;
+  return [...station.projects].sort((a, b) => weight(b) - weight(a) || a.id.localeCompare(b.id))[0];
+}
+
+export function draftEmail({ level, member, district, report, summary, asks, place, name, story, atLarge, lang = "en", project = true }) {
+  const es = lang === "es";
   const bank = ASKS[level === "council" ? "council" : "state"];
-  const chosen = asks.map(a => bank[a]).filter(Boolean);
-  if (!chosen.length) throw new RangeError("Choose at least one request.");
-  const title = LEVELS[level];
-  const greeting = member ? `Dear ${title} ${member},` : `Dear ${title},`;
-  const where = place || "my home";
-  const local = report.total
-    ? `City records show ${plural(report.total, "sewage overflow")} within a quarter mile of ${where} from ${PERIOD} (${report.publicSystem} on the public system, ${report.privateSystem} on private property).`
-    : `City records show no sewage overflow within a quarter mile of ${where} from ${PERIOD}, but the problem reaches our wider district.`;
-  const wide = summary
-    ? ` In ${level === "council" ? "Council District" : level === "house" ? "House District" : "Senate District"} ${district}, city records show ${plural(summary.total, "overflow")}, of which ${summary.toDrainOrWater.toLocaleString("en-US")} entered a storm drain or reached water.`
-    : "";
-  const newer = report.newerPublic?.length
-    ? ` The city's monthly reports list ${plural(report.newerPublic.length, "more public overflow")} there since then.`
-    : "";
+  const promise = project ? mainProject(report.station) : null;
+  const chosen = asks.map(a => (a === "project" ? promise && PROJECT_ASK[lang](promise.id) : bank[a]?.[lang])).filter(Boolean);
+  if (!chosen.length) throw new RangeError(es ? "Elija al menos una petición." : "Choose at least one request.");
+  const title = LEVELS[level][lang];
+  const hello = es ? "Estimado/a" : "Dear";
+  const greeting = member ? `${hello} ${title} ${member}:` : `${hello} ${title}:`;
+  const where = place || (es ? "mi casa" : "my home");
+  const n = report.total;
+  const local = es
+    ? (n ? `Los registros de la ciudad muestran ${count(n, "desbordamiento", "desbordamientos")} de aguas residuales a menos de un cuarto de milla de ${where}, de mayo de 2021 a abril de 2026 (${report.publicSystem} en el sistema público, ${report.privateSystem} en propiedad privada).`
+         : `Los registros de la ciudad no muestran desbordamientos a menos de un cuarto de milla de ${where} de mayo de 2021 a abril de 2026, pero el problema llega a todo nuestro distrito.`)
+    : (n ? `City records show ${count(n, "sewage overflow", "sewage overflows")} within a quarter mile of ${where} from ${PERIOD} (${report.publicSystem} on the public system, ${report.privateSystem} on private property).`
+         : `City records show no sewage overflow within a quarter mile of ${where} from ${PERIOD}, but the problem reaches our wider district.`);
+  const wide = !summary ? ""
+    : es ? ` En ${AREA[level].es} ${district}, los registros muestran ${count(summary.total, "desbordamiento", "desbordamientos")}; ${summary.toDrainOrWater.toLocaleString("en-US")} llegaron a un drenaje pluvial o al agua.`
+    : ` In ${AREA[level].en} ${district}, city records show ${count(summary.total, "overflow", "overflows")}, of which ${summary.toDrainOrWater.toLocaleString("en-US")} entered a storm drain or reached water.`;
+  const m = report.newerPublic?.length || 0;
+  const newer = !m ? ""
+    : es ? ` Los informes mensuales de la ciudad registran después ${count(m, "desbordamiento público más", "desbordamientos públicos más")} en esa zona.`
+    : ` The city's monthly reports list ${count(m, "more public overflow", "more public overflows")} there since then.`;
+  const resident = es
+    ? (atLarge ? "Soy residente de Houston y le escribo sobre los desbordamientos de aguas residuales." : "Vivo en su distrito y le escribo sobre los desbordamientos de aguas residuales.")
+    : (atLarge ? "I am a Houston resident and I am writing about sewage overflows." : "I live in your district and I am writing about sewage overflows.");
   const body = [
-    greeting,
-    atLarge ? "I am a Houston resident and I am writing about sewage overflows." : "I live in your district and I am writing about sewage overflows.",
+    greeting, resident,
     local + newer + wide,
+    promise ? promiseText(report.station.name, promise, lang) : "",
     story ? story.trim() : "",
-    "I ask you to:",
+    es ? "Le pido lo siguiente:" : "I ask you to:",
     chosen.map((c, i) => `${i + 1}. ${c}`).join("\n"),
-    "Please reply with your position and next step.",
-    `Thank you,\n${name || "[Your name]"}\n[Your address]`,
+    es ? "Por favor responda con su postura y el próximo paso." : "Please reply with your position and next step.",
+    es ? `Gracias,\n${name || "[Su nombre]"}\n[Su dirección]` : `Thank you,\n${name || "[Your name]"}\n[Your address]`,
   ].filter(Boolean).join("\n\n");
-  const subject = `Sewage overflows near ${place || "my home"}: request for action`;
+  const subject = es ? `Desbordamientos de aguas residuales cerca de ${where}: solicitud de acción` : `Sewage overflows near ${where}: request for action`;
   return { subject, body };
 }
 
@@ -164,48 +210,61 @@ export function mailLinks(to, subject, body) {
 
 export function addDays(isoDate, days) {
   const d = new Date(isoDate + "T00:00:00Z");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate) || Number.isNaN(d.getTime())) throw new RangeError("Enter the date as YYYY-MM-DD.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate) || Number.isNaN(d.getTime())) throw new RangeError("YYYY-MM-DD");
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
 
-export function incidentPlan({ where, tenure, date, today }, help) {
+export function incidentPlan({ where, tenure, date, today, lang = "en" }, help) {
+  const es = lang === "es", L = (a, b) => (es ? b : a);
   const deadline = addDays(date, help.claim.days);
-  if (date > today) throw new RangeError("The date cannot be in the future.");
+  if (date > today) throw new RangeError(L("The date cannot be in the future.", "La fecha no puede ser futura."));
   const daysLeft = Math.round((Date.parse(deadline) - Date.parse(today)) / 864e5);
-  const now = [`Report it: ${help.report.city}. Write down the request number.`];
-  if (where === "home") now.unshift("Stop using water, toilets and drains until the backup is cleared.");
-  if (where === "water") now.push(`Also report it to the ${help.report.state}.`);
-  else now.push(`If it is not dealt with, you can also call the ${help.report.state}.`);
+  const state = L(help.report.state, "línea de quejas ambientales de la TCEQ, 888-777-3186");
+  const city = L(help.report.city, "311 o 713-837-0311");
+  const now = [L(`Report it: ${city}. Write down the request number.`, `Repórtelo: ${city}. Anote el número de solicitud.`)];
+  if (where === "home") now.unshift(L("Stop using water, toilets and drains until the backup is cleared.", "No use agua, inodoros ni desagües hasta que se destape."));
+  if (where === "water") now.push(L(`Also report it to the ${state}.`, `Repórtelo también a la ${state}.`));
+  else now.push(L(`If it is not dealt with, you can also call the ${state}.`, `Si no lo atienden, también puede llamar a la ${state}.`));
   const who = where === "street" || where === "water"
-    ? "Pipes in the public right-of-way are the responsibility of Houston Public Works."
-    : "If the blockage is in the pipe on private property, the owner is generally responsible. If it is in the public main, Houston Public Works is. Ask the 311 crew which it was and write down the answer.";
+    ? L("Pipes in the public right-of-way are the responsibility of Houston Public Works.", "Las tuberías en la vía pública son responsabilidad de Obras Públicas de Houston.")
+    : L("If the blockage is in the pipe on private property, the owner is generally responsible. If it is in the public main, Houston Public Works is. Ask the 311 crew which it was and write down the answer.",
+        "Si la obstrucción está en la tubería dentro de la propiedad privada, por lo general responde el propietario. Si está en la tubería principal pública, responde Obras Públicas de Houston. Pregunte a la cuadrilla del 311 cuál fue y anote la respuesta.");
   const next = [who];
-  if (tenure === "rent") next.push("Tell your landlord in writing today, and keep a copy with the date.");
-  next.push("Photograph the damage before and after cleanup. Keep receipts and get repair estimates.");
+  if (tenure === "rent") next.push(L("Tell your landlord in writing today, and keep a copy with the date.", "Avise hoy por escrito a su arrendador y guarde una copia con la fecha."));
+  next.push(L("Photograph the damage before and after cleanup. Keep receipts and get repair estimates.", "Tome fotos del daño antes y después de limpiar. Guarde recibos y pida presupuestos de reparación."));
   return {
-    now, safety: help.safety.steps, next, deadline, daysLeft,
-    claimStatus: daysLeft < 0 ? "The 90-day notice period for this date has passed. Ask a lawyer or legal aid whether anything can still be done."
-      : `If the city may be at fault, written notice is due by ${deadline} (${daysLeft} days left).`,
-    claimWarning: help.claim.warning,
+    now, safety: es ? help.safety.steps_es : help.safety.steps, next, deadline, daysLeft,
+    claimStatus: daysLeft < 0
+      ? L("The 90-day notice period for this date has passed. Ask a lawyer or legal aid whether anything can still be done.", "El plazo de 90 días para esta fecha ya venció. Pregunte a un abogado o a ayuda legal si todavía se puede hacer algo.")
+      : L(`If the city may be at fault, written notice is due by ${deadline} (${daysLeft} days left).`, `Si la ciudad pudiera ser responsable, el aviso por escrito vence el ${deadline} (quedan ${daysLeft} días).`),
+    claimWarning: es ? help.claim.warning_es : help.claim.warning,
+    needs: es ? help.claim.needs_es : help.claim.needs,
   };
 }
 
-export function matchPrograms(answers, programs) {
+export function matchPrograms(answers, programs, lang = "en") {
+  const es = lang === "es", L = (a, b) => (es ? b : a);
   return programs.map(p => {
     const r = p.rules, misses = [];
-    if (r.inCity === true && !answers.inCity) misses.push("for City of Houston addresses");
-    if (r.inCity === false && answers.inCity) misses.push("for addresses outside the city");
-    if (r.owner && !answers.owner) misses.push("for owners who live in the home");
-    if (r.maxAmi && !(answers.ami <= r.maxAmi)) misses.push(`income at or below ${r.maxAmi}% of area median`);
-    if (r.veteran && !answers.veteran) misses.push("for veterans");
-    if (r.zips && !r.zips.includes(answers.zip)) misses.push(`ZIP codes ${r.zips.join(", ")}`);
-    if (r.stormDamage && !answers.stormDamage) misses.push("homes damaged by the 2024 storms");
-    return { ...p, mayQualify: misses.length === 0, misses };
+    if (r.inCity === true && !answers.inCity) misses.push(L("for City of Houston addresses", "direcciones dentro de la Ciudad de Houston"));
+    if (r.inCity === false && answers.inCity) misses.push(L("for addresses outside the city", "direcciones fuera de la ciudad"));
+    if (r.owner && !answers.owner) misses.push(L("for owners who live in the home", "propietarios que viven en la casa"));
+    if (r.maxAmi && !(answers.ami <= r.maxAmi)) misses.push(L(`income at or below ${r.maxAmi}% of area median`, `ingreso de hasta ${r.maxAmi}% de la mediana del área`));
+    if (r.veteran && !answers.veteran) misses.push(L("for veterans", "veteranos"));
+    if (r.zips && !r.zips.includes(answers.zip)) misses.push(L(`ZIP codes ${r.zips.join(", ")}`, `códigos postales ${r.zips.join(", ")}`));
+    if (r.stormDamage && !answers.stormDamage) misses.push(L("homes damaged by the 2024 storms", "casas dañadas por las tormentas de 2024"));
+    return { ...p, status: es ? p.status_es : p.status, note: es ? p.note_es : p.note, mayQualify: misses.length === 0, misses };
   }).sort((a, b) => (b.mayQualify && b.open) - (a.mayQualify && a.open) || b.mayQualify - a.mayQualify);
 }
 
-export function followUp({ request, date, place, outcome }) {
+export function followUp({ request, date, place, outcome, lang = "en" }) {
+  if (lang === "es") {
+    return {
+      subject: `Seguimiento a la solicitud 311 ${request || "[número]"}`,
+      body: `Hola:\n\nEl ${date} reporté aguas residuales en ${place || "[dirección]"} (solicitud 311 ${request || "[número]"}). ${outcome || "El problema no se ha resuelto."}\n\nPor favor dígame: ¿la causa estaba en la tubería pública o en la privada, qué se hizo y qué sigue?\n\nGracias,\n[Su nombre]`,
+    };
+  }
   return {
     subject: `Follow-up on 311 request ${request || "[number]"}`,
     body: `Hello,\n\nOn ${date} I reported sewage at ${place || "[address]"} (311 request ${request || "[number]"}). ${outcome || "The problem has not been resolved."}\n\nPlease tell me: was the cause in the public or private pipe, what was done, and what happens next?\n\nThank you,\n[Your name]`,

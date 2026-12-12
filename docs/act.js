@@ -1,7 +1,17 @@
-import { createEngine, draftEmail, mailLinks, ASKS, LEVELS, incidentPlan, matchPrograms, followUp, PERIOD } from "./engine.js";
+import { createEngine, draftEmail, mailLinks, ASKS, LEVELS, incidentPlan, matchPrograms, followUp, PROJECT_ASK, promiseText, mainProject } from "./engine.js";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const lang = new URLSearchParams(location.search).get("lang") === "es" ? "es" : "en";
+const T = (en, es) => (lang === "es" ? es : en);
+const ES = {"title": "Actúe", "home": "Inicio", "check": "Revisar mi cuadra (en inglés)", "ledger": "Registro de promesas (en inglés)", "private": "Líneas privadas (en inglés)", "navWrite": "Escriba a sus representantes", "navNow": "Hay aguas residuales en mi casa", "navFollow": "Siga nuevos desbordamientos", "h1": "1. Escriba a sus representantes", "tap": "Toque su ubicación en el mapa o escriba una dirección.", "qPh": "Dirección en Houston", "find": "Buscar", "me": "Usar mi ubicación", "osm": "La dirección que escriba se envía a OpenStreetMap para ubicarla.", "to": "Enviar a", "mailLang": "Idioma del correo", "namePh": "Su nombre", "exact": "Incluir el texto de mi dirección", "storyPh": "Opcional: lo que ha visto o vivido, con sus palabras", "esCopy": "Copia en español para que sepa lo que dice el correo. No se envía.", "yours": "Usted lo envía desde su propio correo. Léalo antes. Este sitio no envía nada.", "h2": "2. Hay aguas residuales en mi casa", "inside": "Regresan dentro de la casa", "yard": "En el patio", "street": "En la calle", "ditch": "En una zanja o bayou", "own": "Soy propietario", "rent": "Alquilo", "seen": "Fecha en que lo vio", "show": "Ver qué hacer", "logH": "Registro de pruebas", "logNote": "Se guarda solo en este navegador. Descargue una copia.", "logPh": "Qué pasó, a quién llamó, número de solicitud", "add": "Agregar", "dl": "Descargar", "fuH": "Mensaje de seguimiento", "reqPh": "Número de solicitud 311", "addrPh": "Dirección", "fuBtn": "Escribir seguimiento", "helpH": "Ayuda para reparaciones", "inCity": "Vivo dentro de la ciudad de Houston", "owner": "Soy dueño y vivo en la casa", "income": "Ingreso del hogar", "ami50": "50% de la mediana del área o menos", "ami80": "51 a 80%", "amiHi": "más de 80%, o no sé", "vet": "Veterano", "storm": "Dañada por el derecho o Beryl en 2024", "h3": "3. Siga nuevos desbordamientos", "feedP": "Elija un distrito municipal y agregue su fuente a un lector de noticias (en inglés). Muestra registros recién publicados, no condiciones en vivo.", "feed": "Abrir fuente", "pfeed": "Fuente de promesas"};
+if (lang === "es") {
+  document.documentElement.lang = "es";
+  for (const e of document.querySelectorAll("[data-i]")) e.textContent = ES[e.dataset.i];
+  for (const e of document.querySelectorAll("[data-ip]")) e.placeholder = ES[e.dataset.ip];
+}
+$("lang").textContent = T("Español", "English");
+$("lang").onclick = () => { location.href = `${location.pathname}${lang === "es" ? "" : "?lang=es"}${location.hash}`; };
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
 let engine, base, act, map, layer, current;
 
@@ -12,21 +22,23 @@ function show(lat, lon, label) {
   current = { r, reps, label };
   map.setView([lat, lon], 15); layer.clearLayers();
   L.circle([lat, lon], { radius: 402, fill: false }).addTo(layer);
-  let h = `<p><b>${r.total}</b> overflow${r.total === 1 ? "" : "s"} within ¼ mile, ${PERIOD}: ${r.publicSystem} public, ${r.privateSystem} private property; ${r.toDrainOrWater} entered a storm drain or reached water.</p>`;
-  if (r.newerPublic.length) h += `<p><b>${r.newerPublic.length}</b> more public overflows in monthly reports through ${r.dataThrough.reports}.</p>`;
-  if (r.schools.length) h += `<p>Public schools within ¼ mile: ${r.schools.map(s => esc(s.name)).join(", ")}.</p>`;
-  if (!r.inCity) h += `<p class="warn">This spot appears to be outside full-service city limits. Another provider may run the sewers.</p>`;
+  let h = `<p><b>${r.total}</b> ${T(`overflow${r.total === 1 ? "" : "s"} within ¼ mile, May 2021 through April 2026: ${r.publicSystem} public, ${r.privateSystem} private property; ${r.toDrainOrWater} entered a storm drain or reached water.`, `desbordamientos a menos de ¼ de milla, de mayo de 2021 a abril de 2026: ${r.publicSystem} públicos, ${r.privateSystem} en propiedad privada; ${r.toDrainOrWater} llegaron a un drenaje pluvial o al agua.`)}</p>`;
+  if (r.newerPublic.length) h += `<p><b>${r.newerPublic.length}</b> ${T("more public overflows in monthly reports through", "desbordamientos públicos más en informes mensuales hasta el")} ${r.dataThrough.reports}.</p>`;
+  if (r.station) h += `<p><b>${T("Promised work here", "Obras prometidas aquí")}</b> (${esc(r.station.name)}):</p><ul>${r.station.projects.map(p => `<li>${esc(promiseText(r.station.name, p, lang).split(/(?<=\.) (?=The|El informe)/)[1].replace(/ (Source|Fuente) \(.*$/, ""))} <a href="${esc(p.url)}" target="_blank" rel="noopener">${T("report page", "página del informe")} ${p.page}</a></li>`).join("")}</ul>`;
+  else h += `<p>${T("No numbered consent decree project names a lift station area containing this spot.", "Ningún proyecto numerado del decreto nombra un área de estación de bombeo que incluya este lugar.")}</p>`;
+  if (r.schools.length) h += `<p>${T("Public schools within ¼ mile", "Escuelas públicas a menos de ¼ de milla")}: ${r.schools.map(s => esc(s.name)).join(", ")}.</p>`;
+  if (!r.inCity) h += `<p class="warn">${T("This spot appears to be outside full-service city limits. Another provider may run the sewers.", "Este lugar parece estar fuera de los límites de servicio completo de la ciudad. Otro proveedor puede operar el alcantarillado.")}</p>`;
   $("facts").innerHTML = h;
   const to = [];
-  for (const m of reps.council) to.push({ level: "council", district: reps.councilDistrict, ...m, tag: m.seat.startsWith("At") ? m.seat : `District ${m.seat}` });
+  for (const m of reps.council) to.push({ level: "council", district: reps.councilDistrict, ...m, tag: m.seat.startsWith("At") ? m.seat : `${T("District", "Distrito")} ${m.seat}` });
   for (const level of ["house", "senate"]) {
     const m = reps[level];
     if (!m || !m.name) continue;
-    to.push({ level, district: m.district, name: m.name, email: m.email, tag: `District ${m.district}` });
-    if (m.sitting) to.push({ level, district: m.district, name: m.sitting, email: m.sittingEmail, tag: `District ${m.district}, until January 12` });
+    to.push({ level, district: m.district, name: m.name, email: m.email, tag: `${T("District", "Distrito")} ${m.district}` });
+    if (m.sitting) to.push({ level, district: m.district, name: m.sitting, email: m.sittingEmail, tag: `${T("District", "Distrito")} ${m.district}, ${T("until January 12", "hasta el 12 de enero")}` });
   }
   current.to = to;
-  $("to").innerHTML = to.map((m, i) => `<option value="${i}">${LEVELS[m.level]} ${esc(m.name)} (${esc(m.tag)})${m.email ? "" : ": no email published yet"}</option>`).join("");
+  $("to").innerHTML = to.map((m, i) => `<option value="${i}">${LEVELS[m.level][lang]} ${esc(m.name)} (${esc(m.tag)})${m.email ? "" : T(": no email published yet", ": sin correo publicado")}</option>`).join("");
   $("composer").hidden = !to.length;
   if (to.length) asks();
 }
@@ -34,44 +46,50 @@ function show(lat, lon, label) {
 function asks() {
   const m = current.to[$("to").value];
   const bank = ASKS[m.level === "council" ? "council" : "state"];
-  $("asks").innerHTML = Object.entries(bank).map(([k, v], i) => `<label class="ask"><input type="checkbox" value="${k}" ${i < 2 ? "checked" : ""}> ${esc(v)}</label>`).join("");
+  const items = Object.entries(bank).map(([k, v]) => [k, v[lang]]);
+  const promise = mainProject(current.r.station);
+  if (promise) items.unshift(["project", PROJECT_ASK[lang](promise.id)]);
+  $("asks").innerHTML = items.map(([k, v], i) => `<label class="ask"><input type="checkbox" value="${k}" ${i < 2 ? "checked" : ""}> ${esc(v)}</label>`).join("");
   draft();
 }
 
 function draft() {
   const m = current.to[$("to").value];
   const picked = [...$("asks").querySelectorAll("input:checked")].map(x => x.value);
-  if (!picked.length) { $("body").value = ""; $("send").textContent = "Choose at least one request."; return; }
+  if (!picked.length) { $("body").value = ""; $("copyEs").hidden = true; $("send").textContent = T("Choose at least one request.", "Elija al menos una petición."); return; }
   const atLarge = m.level === "council" && m.seat.startsWith("At");
   const summary = atLarge ? null : engine.districtSummary(m.level, m.district);
-  const d = draftEmail({ level: m.level, member: m.name, district: m.district, report: current.r, summary, asks: picked,
-    place: $("exact").checked ? current.label : "", name: $("name").value, story: $("story").value, atLarge });
+  const options = { level: m.level, member: m.name, district: m.district, report: current.r, summary, asks: picked,
+    place: $("exact").checked ? current.label : "", name: $("name").value, story: $("story").value, atLarge };
+  const d = draftEmail({ ...options, lang: $("mailLang").value });
   $("subject").value = d.subject; $("body").value = d.body;
+  $("copyEs").hidden = !(lang === "es" && $("mailLang").value === "en");
+  $("bodyEs").value = draftEmail({ ...options, lang: "es" }).body;
   links();
 }
 
 function links() {
   const m = current.to[$("to").value];
   const l = mailLinks(m.email, $("subject").value, $("body").value);
-  const email = m.email ? `<a class="btn" href="${esc(l.mailto)}">Open in my mail app</a><a class="btn" target="_blank" rel="noopener" href="${esc(l.gmail)}">Gmail</a><a class="btn" target="_blank" rel="noopener" href="${esc(l.outlook)}">Outlook</a>`
-    : `<span>No office email is published yet. Copy the message and send it after January 12.</span>`;
-  $("send").innerHTML = email + `<button id="copy">Copy message</button>`;
-  $("copy").onclick = () => navigator.clipboard.writeText(`${$("subject").value}\n\n${$("body").value}`).then(() => ($("copy").textContent = "Copied"), () => ($("copy").textContent = "Copy failed"));
+  const email = m.email ? `${l.mailto.length < 2000 ? `<a class="btn" href="${esc(l.mailto)}">${T("Open in my mail app", "Abrir en mi correo")}</a>` : ""}<a class="btn" target="_blank" rel="noopener" href="${esc(l.gmail)}">Gmail</a><a class="btn" target="_blank" rel="noopener" href="${esc(l.outlook)}">Outlook</a>`
+    : `<span>${T("No office email is published yet. Copy the message and send it after January 12.", "Todavía no hay un correo publicado. Copie el mensaje y envíelo después del 12 de enero.")}</span>`;
+  $("send").innerHTML = email + `<button id="copy">${T("Copy message", "Copiar mensaje")}</button>`;
+  $("copy").onclick = () => navigator.clipboard.writeText(`${$("subject").value}\n\n${$("body").value}`).then(() => ($("copy").textContent = T("Copied", "Copiado")), () => ($("copy").textContent = T("Copy failed", "No se pudo copiar")));
 }
 
 function steps() {
   let p;
-  try { p = incidentPlan({ where: $("where").value, tenure: $("tenure").value, date: $("date").value, today: today() }, act.help); }
+  try { p = incidentPlan({ where: $("where").value, tenure: $("tenure").value, date: $("date").value, today: today(), lang }, act.help); }
   catch (e) { $("steps").textContent = e.message; return; }
   const ul = a => `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
-  $("steps").innerHTML = `<h3>Now</h3>${ul(p.now)}<h3>Stay safe (<a href="${act.help.safety.url}">CDC</a>)</h3>${ul(p.safety)}<h3>Next</h3>${ul(p.next)}
-  <h3>Claim deadline</h3><p>${esc(p.claimStatus)}</p><p class="warn">${esc(p.claimWarning)}</p>
-  <p>A notice needs:</p>${ul(act.help.claim.needs)}<p>Mail to: ${esc(act.help.claim.mail)}. Copy to: ${esc(act.help.claim.copy)}. <a href="${act.help.claim.url}">City claim page</a></p>`;
+  $("steps").innerHTML = `<h3>${T("Now", "Ahora")}</h3>${ul(p.now)}<h3>${T("Stay safe", "Protéjase")} (<a href="${act.help.safety.url}">CDC</a>)</h3>${ul(p.safety)}<h3>${T("Next", "Después")}</h3>${ul(p.next)}
+  <h3>${T("Claim deadline", "Plazo para reclamar")}</h3><p>${esc(p.claimStatus)}</p><p class="warn">${esc(p.claimWarning)}</p>
+  <p>${T("A notice needs:", "El aviso necesita:")}</p>${ul(p.needs)}<p>${T("Mail to", "Enviar por correo a")}: ${esc(act.help.claim.mail)}. ${T("Copy to", "Copia a")}: ${esc(act.help.claim.copy)}. <a href="${act.help.claim.url}">${T("City claim page", "Página de reclamos de la ciudad (en inglés)")}</a></p>`;
 }
 
 function programs() {
-  const list = matchPrograms({ inCity: $("inCity").checked, owner: $("owner").checked, ami: Number($("ami").value), zip: $("zip").value.trim(), veteran: $("vet").checked, stormDamage: $("storm").checked }, act.help.programs);
-  $("programs").innerHTML = `<p>${esc(act.help.programsFinding)}</p>` + list.map(p => `<p><b>${p.mayQualify ? (p.open ? "May qualify" : "Fits, but not open") : "Does not appear to fit"}</b>: <a href="${p.url}">${esc(p.name)}</a>, ${esc(p.phone)}. ${esc(p.status)}. ${esc(p.note)}${p.misses.length ? ` Requires: ${esc(p.misses.join("; "))}.` : ""}</p>`).join("");
+  const list = matchPrograms({ inCity: $("inCity").checked, owner: $("owner").checked, ami: Number($("ami").value), zip: $("zip").value.trim(), veteran: $("vet").checked, stormDamage: $("storm").checked }, act.help.programs, lang);
+  $("programs").innerHTML = `<p>${esc(T(act.help.programsFinding, act.help.programsFinding_es))}</p>` + list.map(p => `<p><b>${p.mayQualify ? (p.open ? T("May qualify", "Puede calificar") : T("Fits, but not open", "Cumple, pero no está abierto")) : T("Does not appear to fit", "No parece cumplir")}</b>: <a href="${p.url}">${esc(p.name)}</a>, ${esc(p.phone)}. ${esc(p.status)}. ${esc(p.note)}${p.misses.length ? ` ${T("Requires", "Requiere")}: ${esc(p.misses.join("; "))}.` : ""}</p>`).join("");
 }
 
 const store = {
@@ -82,7 +100,7 @@ const store = {
 const drawLog = () => { $("log").innerHTML = store.get().map(e => `<li>${esc(e.at)}: ${esc(e.text)}</li>`).join(""); };
 
 const [b, a, promises] = await Promise.all(["check_data.json", "act_data.json", "feeds/promises.json"].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })))
-  .catch(e => { $("facts").textContent = "The data could not be loaded. Reload the page."; throw e; });
+  .catch(e => { $("facts").textContent = T("The data could not be loaded. Reload the page.", "No se pudieron cargar los datos. Vuelva a cargar la página."); throw e; });
 base = b; act = a; engine = createEngine(base, act);
 map = L.map("map").setView([29.76, -95.37], 10);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
@@ -92,24 +110,24 @@ const search = () => {
   const q = $("q").value.trim();
   if (!q) return;
   fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=-95.9,30.2,-94.9,29.4&bounded=1&q=" + encodeURIComponent(q))
-    .then(r => r.json()).then(x => x.length ? show(+x[0].lat, +x[0].lon, q) : ($("facts").textContent = "Address not found. Tap the map instead."))
-    .catch(() => ($("facts").textContent = "Search failed. Tap the map instead."));
+    .then(r => r.json()).then(x => x.length ? show(+x[0].lat, +x[0].lon, q) : ($("facts").textContent = T("Address not found. Tap the map instead.", "No se encontró la dirección. Toque el mapa.")))
+    .catch(() => ($("facts").textContent = T("Search failed. Tap the map instead.", "La búsqueda falló. Toque el mapa.")));
 };
 $("go").onclick = search;
 $("q").onkeydown = e => { if (e.key === "Enter") search(); };
-$("me").onclick = () => navigator.geolocation.getCurrentPosition(p => show(p.coords.latitude, p.coords.longitude, "my location"), () => ($("facts").textContent = "Location was not available. Tap the map instead."));
+$("me").onclick = () => navigator.geolocation.getCurrentPosition(p => show(p.coords.latitude, p.coords.longitude, T("my location", "mi ubicación")), () => ($("facts").textContent = T("Location was not available. Tap the map instead.", "No se obtuvo la ubicación. Toque el mapa.")));
 $("to").onchange = asks;
-for (const id of ["asks", "name", "story", "exact"]) $(id).addEventListener("change", draft);
+for (const id of ["asks", "name", "story", "exact", "mailLang"]) $(id).addEventListener("change", draft);
 for (const id of ["subject", "body"]) $(id).addEventListener("input", links);
 $("date").value = today(); $("date").max = today();
 $("plan").onclick = steps;
 for (const id of ["inCity", "owner", "ami", "zip", "vet", "storm"]) $(id).addEventListener("change", programs);
 programs(); drawLog();
-$("logAdd").onclick = () => { const text = $("logText").value.trim(); if (!text) return; store.set([...store.get(), { at: new Date().toLocaleString("en-US"), text }]); $("logText").value = ""; drawLog(); };
+$("logAdd").onclick = () => { const text = $("logText").value.trim(); if (!text) return; store.set([...store.get(), { at: new Date().toLocaleString(T("en-US", "es-US")), text }]); $("logText").value = ""; drawLog(); };
 $("logGet").onclick = () => { const u = URL.createObjectURL(new Blob([store.get().map(e => `${e.at}: ${e.text}`).join("\n")], { type: "text/plain" })); const x = Object.assign(document.createElement("a"), { href: u, download: "sewage evidence log.txt" }); x.click(); URL.revokeObjectURL(u); };
-$("fu").onclick = () => { const f = followUp({ request: $("req").value, date: $("date").value, place: $("reqPlace").value }); $("fuText").hidden = false; $("fuText").value = `${f.subject}\n\n${f.body}`; };
-$("feed").innerHTML = base.districts.features.map(f => f.properties.DISTRICT).sort().map(d => `<option value="${d}">District ${d}</option>`).join("");
+$("fu").onclick = () => { const f = followUp({ request: $("req").value, date: $("date").value, place: $("reqPlace").value, lang }); $("fuText").hidden = false; $("fuText").value = `${f.subject}\n\n${f.body}`; };
+$("feed").innerHTML = base.districts.features.map(f => f.properties.DISTRICT).sort().map(d => `<option value="${d}">${T("District", "Distrito")} ${d}</option>`).join("");
 const feed = () => ($("feedLink").href = `feeds/district-${$("feed").value}.xml`);
 $("feed").onchange = feed; feed();
-$("promises").innerHTML = `<p>${promises.items.length} consent decree projects need a follow-up question (reports through ${esc(promises.asOf)}):</p><ul>${promises.items.map(i => `<li>${esc(i.title)}</li>`).join("")}</ul>`;
+$("promises").innerHTML = `<p>${promises.items.length} ${T("consent decree projects need a follow-up question, reports through", "proyectos del decreto ameritan una pregunta de seguimiento (lista en inglés), informes hasta el")} ${esc(promises.asOf)}:</p><ul>${promises.items.map(i => `<li>${esc(i.title)}</li>`).join("")}</ul>`;
 if (location.hash.startsWith("#at=")) { const [y, x] = location.hash.slice(4).split(",").map(Number); if (Number.isFinite(y) && Number.isFinite(x)) show(y, x, `${y}, ${x}`); }

@@ -79,6 +79,11 @@ The FY2026 report lists capacity Areas 1, 2, 3, 5, 6, 8 and 12 as having a proje
 - **Sewage at home.** What to do now, safety steps from the CDC, who is generally responsible, the city's 90-day notice deadline with its limits, an evidence log kept in the browser, a follow-up message, and repair programs with their current status.
 - **Follow new overflows.** Atom feeds by council district from the monthly reports (`docs/feeds/`), and a feed of consent decree projects that warrant a follow-up question. These are newly published records, not live warnings.
 
+- **Promise in the letter.** When the spot is inside a lift station area named by a consent decree project, the draft cites that project, what the annual report lists, and the page.
+- **Spanish.** `docs/act.html?lang=es`. The email defaults to English with a Spanish copy shown, or can be written in Spanish.
+- **Private sewer line brief.** `docs/private.html` (from `build_private.py`): private-property overflows by district, the history of the repair fund request, and Austin's program.
+- **Daily check.** `.github/workflows/refresh.yml` runs `refresh.py` and the tests, then commits new records and feeds. It stops if rows go missing. The front page is rebuilt by hand.
+
 Tests: `node --test tests/engine.test.mjs` (needs Node 18 or later and pandas). They recompute counts from the source CSVs.
 
 Limits:
@@ -86,6 +91,7 @@ Limits:
 - 2026 legislative winners were taken from Wikipedia on 12 December 2026. Confirm them against official results. New members have no published email yet.
 - Representative lookup uses simplified district outlines. A home very close to a boundary should be checked with the official lookup.
 - Council and legislative contacts, programs and claim rules change. `data/civic/help.json` records the date they were checked.
+- The Spanish text has not been checked by a native speaker.
 - Nothing here is legal advice.
 
 ## Check my block

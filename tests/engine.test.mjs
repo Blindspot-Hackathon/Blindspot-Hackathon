@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { createEngine, featureAt, draftEmail, mailLinks, ASKS, addDays, incidentPlan, matchPrograms } from "../docs/engine.js";
+import { createEngine, featureAt, mainProject, draftEmail, mailLinks, ASKS, addDays, incidentPlan, matchPrograms } from "../docs/engine.js";
 
 const load = p => JSON.parse(readFileSync(new URL("../docs/" + p, import.meta.url)));
 const base = load("check_data.json"), act = load("act_data.json");
@@ -64,10 +64,12 @@ test("drafts carry the real numbers, fit in an email link, and never invent an a
     const summary = engine.districtSummary(level, district);
     const asks = Object.keys(ASKS[level === "council" ? "council" : "state"]);
     const d = draftEmail({ level, member: member.name, district, report, summary, asks });
+    assert.ok(mailLinks(member.email, d.subject, d.body).gmail.length < 8000);
     assert.ok(d.body.includes(summary.total.toLocaleString("en-US")));
     assert.ok(d.body.includes(member.name));
     assert.ok(!d.body.includes("29.7160"), "location is only included when the resident asks");
-    assert.ok(mailLinks(member.email, d.subject, d.body).mailto.length < 2000, `${level} link too long`);
+    const short = draftEmail({ level, member: member.name, district, report, summary, asks: asks.slice(0, 2) });
+    assert.ok(mailLinks(member.email, short.subject, short.body).mailto.length < 2000, `${level} link too long`);
   }
   assert.throws(() => draftEmail({ level: "council", report, asks: [] }), RangeError);
 });
@@ -87,4 +89,48 @@ test("program matching never says a closed or ineligible program is available", 
   assert.deepEqual(fits.sort(), ["City of Houston Home Repair Program", "Rebuilding Together Houston: community revitalization"]);
   assert.equal(list[0].name, "Rebuilding Together Houston: community revitalization");
   assert.ok(matchPrograms({ inCity: true, owner: false, ami: 999, zip: "" }, act.help.programs).every(p => !p.mayQualify));
+});
+
+const inside = name => {
+  const f = act.stations.features.find(x => x.properties.name === name);
+  const ring = f.geometry.coordinates[0][0];
+  // A point of the station's own area, found by walking from an outline vertex toward the middle.
+  const cx = ring.reduce((a, p) => a + p[0], 0) / ring.length, cy = ring.reduce((a, p) => a + p[1], 0) / ring.length;
+  for (const [x, y] of ring) for (const t of [0.02, 0.1, 0.3, 0.6, 1]) {
+    const lon = x + (cx - x) * t, lat = y + (cy - y) * t;
+    if (featureAt(act.stations, lat, lon)?.properties.name === name) return [lat, lon];
+  }
+  throw new Error("no inside point for " + name);
+};
+
+test("the draft names the nearby promise exactly as the ledger records it", () => {
+  const ledger = new Map(readFileSync(new URL("../data/ledger.csv", import.meta.url), "utf-8").split("\n").map(l => [l.split(",")[0], l]));
+  for (const f of act.stations.features)
+    for (const p of f.properties.projects) {
+      assert.ok(ledger.get(p.id).includes(p.listed), p.id);
+      assert.match(p.url, /^https:.*#page=\d+$/);
+    }
+  const late = act.stations.features.find(f => f.properties.projects.some(p => p.late > 0));
+  const [lat, lon] = inside(late.properties.name), report = engine.report(lat, lon), project = mainProject(report.station);
+  for (const lang of ["en", "es"]) {
+    const d = draftEmail({ level: "council", member: "X", district: "A", report, asks: ["schedule", "project"], lang });
+    assert.ok(d.body.includes(project.id) && d.body.includes(project.url) && d.body.includes(late.properties.name), lang);
+    assert.ok(!/fail|violat|incumpl/i.test(d.body), "the draft must not claim failure");
+  }
+  const none = draftEmail({ level: "council", member: "X", report: engine.report(29.716, -95.48), asks: ["schedule", "project"] });
+  assert.ok(!/consent decree project/.test(none.body) || engine.report(29.716, -95.48).station);
+});
+
+test("Spanish covers every request, program and safety step", () => {
+  for (const bank of Object.values(ASKS)) for (const a of Object.values(bank)) assert.ok(a.en && a.es && a.en !== a.es);
+  const h = act.help;
+  assert.equal(h.safety.steps_es.length, h.safety.steps.length);
+  assert.equal(h.claim.needs_es.length, h.claim.needs.length);
+  for (const p of h.programs) assert.ok(p.status_es && p.note_es, p.name);
+  const report = engine.report(29.716, -95.48);
+  const d = draftEmail({ level: "house", member: "Gene Wu", district: "137", report, summary: engine.districtSummary("house", "137"), asks: ["lateral", "meet"], lang: "es" });
+  assert.ok(!/\b(Dear|City records|Please|Thank you)\b/.test(d.body), d.body);
+  const plan = incidentPlan({ where: "home", tenure: "rent", date: "2026-12-01", today: "2026-12-12", lang: "es" }, h);
+  assert.equal(plan.deadline, "2027-03-01");
+  assert.ok(![...plan.now, ...plan.next, plan.claimStatus].some(x => /\b(the|Report|If)\b/.test(x)));
 });

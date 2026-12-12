@@ -13,7 +13,16 @@
    "Names and addresses of witnesses",
    "Three repair estimates and photos"
   ],
-  "warning": "The city's claim page says it does not reimburse sewer-line damage from clogs or defects, under state law. A notice does not guarantee payment. A lawyer or legal aid group can tell you whether your case differs."
+  "warning": "The city's claim page says it does not reimburse sewer-line damage from clogs or defects, under state law. A notice does not guarantee payment. A lawyer or legal aid group can tell you whether your case differs.",
+  "needs_es": [
+   "Aviso por escrito, firmado ante un notario",
+   "Cuándo, dónde y cómo ocurrió el daño y su alcance",
+   "Cantidad del daño y cantidad con la que aceptaría resolverlo",
+   "Su dirección actual y la de los seis meses anteriores",
+   "Nombres y direcciones de testigos",
+   "Tres presupuestos de reparación y fotos"
+  ],
+  "warning_es": "La página de reclamos de la ciudad dice que no reembolsa daños de la línea de alcantarillado por obstrucciones o defectos, según la ley estatal. Presentar el aviso no garantiza un pago. Un abogado o una organización de ayuda legal puede decirle si su caso es distinto."
  },
  "safety": {
   "url": "https://www.cdc.gov/DISASTERS/CLEANUP/FACTS.HTML",
@@ -23,6 +32,13 @@
    "Keep cuts clean and covered. Wash them with soap.",
    "Throw out drywall and insulation that sewage touched.",
    "Wash cleanup clothes in hot water, apart from other laundry."
+  ],
+  "steps_es": [
+   "Mantenga alejados a los niños y las mascotas hasta que termine la limpieza.",
+   "Use botas de hule, guantes de hule y gafas protectoras.",
+   "Mantenga las cortadas limpias y cubiertas. Lávelas con jabón.",
+   "Deseche el yeso y el aislamiento que tocaron las aguas residuales.",
+   "Lave la ropa de limpieza con agua caliente, separada de la demás ropa."
   ]
  },
  "report": {
@@ -43,7 +59,9 @@
     "inCity": true,
     "owner": true,
     "maxAmi": 80
-   }
+   },
+   "status_es": "Fondos agotados; hay lista de espera",
+   "note_es": "Para propietarios que viven en su casa y ganan hasta el 80% del ingreso medio del área. La página no menciona líneas de alcantarillado."
   },
   {
    "name": "City of Houston DR24 disaster home repair",
@@ -57,7 +75,9 @@
     "owner": true,
     "maxAmi": 80,
     "stormDamage": true
-   }
+   },
+   "status_es": "Para casas dañadas por el derecho de mayo de 2024 o el huracán Beryl",
+   "note_es": "No es un programa de alcantarillado. Solo aplica a casas dañadas por esas tormentas."
   },
   {
    "name": "Harris County Health and Safety Improvements",
@@ -70,7 +90,9 @@
     "inCity": false,
     "owner": true,
     "maxAmi": 50
-   }
+   },
+   "status_es": "Presolicitudes en pausa",
+   "note_es": "Fosas sépticas y pozos de agua, solo fuera de la Ciudad de Houston."
   },
   {
    "name": "Rebuilding Together Houston: veterans repair",
@@ -83,7 +105,9 @@
     "owner": true,
     "maxAmi": 80,
     "veteran": true
-   }
+   },
+   "status_es": "Aparece en su página de programas",
+   "note_es": "Incluye reparaciones de plomería. No menciona líneas de alcantarillado, así que pregunte."
   },
   {
    "name": "Rebuilding Together Houston: community revitalization",
@@ -102,8 +126,11 @@
      "77012",
      "77023"
     ]
-   }
+   },
+   "status_es": "Aparece en su página de programas",
+   "note_es": "Solo East End y Third Ward. No menciona la reparación de alcantarillado."
   }
  ],
- "programsFinding": "We checked these pages on 12 December 2026 and found none that names private sewer line repair. Call to confirm; programs change."
+ "programsFinding": "We checked these pages on 12 December 2026 and found none that names private sewer line repair. Call to confirm; programs change.",
+ "programsFinding_es": "Revisamos estas páginas el 12 de diciembre de 2026 y no encontramos ninguna que mencione la reparación de líneas privadas de alcantarillado. Llame para confirmar; los programas cambian."
 }
