@@ -66,13 +66,17 @@
     const points = viewer.scene.primitives.add(new C.PointPrimitiveCollection());
     const flat = (ll) => C.Cartesian3.fromDegreesArray(ll.flatMap((p) => [p.lng, p.lat]));
     let n = 0;
+    // With columns on the map, thousands of single dots bury them: keep dots in 2D unless there are only a few.
+    let dots = 0;
+    map.eachLayer((l) => { if (l instanceof L.CircleMarker && !(l instanceof L.Circle)) dots++; });
+    const skipDots = !!o.height && dots > 300;
     map.eachLayer((l) => {
       if (l instanceof L.TileLayer || (l instanceof L.LayerGroup && !(l instanceof L.Path))) return;
       const opt = l.options || {};
       const describe = o.describe ? o.describe(l) : (l.getPopup && l.getPopup() ? l.getPopup().getContent() : null);
       const text = typeof describe === "function" ? describe(l) : describe;
       if (l instanceof L.Polygon) {
-        const h = o.height ? Math.min(1, Math.max(0, +o.height(l) || 0)) * tallest : 0;
+        const h = o.height ? Math.sqrt(Math.min(1, Math.max(0, +o.height(l) || 0))) * tallest : 0;
         const fill = opt.fill !== false && opt.fillOpacity !== 0;
         for (const [outer, ...holes] of rings(l.getLatLngs())) {
           if (!outer || outer.length < 3) continue;
@@ -85,9 +89,9 @@
             name: o.title || "Area", description: text || undefined,
             polygon: {
               hierarchy: new C.PolygonHierarchy(flat(outer), holes.map((hh) => new C.PolygonHierarchy(flat(hh)))),
-              material: color(C, opt.fillColor || opt.color, h ? (tallest < 2500 ? 0.38 : 0.82) : Math.max(opt.fillOpacity || 0.4, 0.35)),
+              material: color(C, opt.fillColor || opt.color, h ? (tallest < 1500 ? 0.45 : 0.92) : Math.max(opt.fillOpacity || 0.4, 0.35)),
               extrudedHeight: h || undefined, height: 0,
-              outline: !!h, outlineColor: color(C, opt.weight > 1 ? opt.color : "#ffffff", h ? 0.6 : 0),
+              outline: false,
             },
           });
           n++;
@@ -98,6 +102,7 @@
           ellipse: { semiMajorAxis: l.getRadius(), semiMinorAxis: l.getRadius(), material: color(C, opt.color, 0.08),
             outline: true, outlineColor: color(C, opt.color, 0.9), height: 0 } });
       } else if (l instanceof L.CircleMarker) {
+        if (skipDots) return;
         const c = l.getLatLng();
         points.add({ position: C.Cartesian3.fromDegrees(c.lng, c.lat, 30), pixelSize: Math.max(5, (l.getRadius() || 3) * 1.6),
           color: color(C, opt.fillColor || opt.color, 0.95), outlineColor: C.Color.WHITE.withAlpha(0.7), outlineWidth: 1,
@@ -160,7 +165,7 @@
     // camera: same centre as the 2D map, tilted, flying in
     const c = map.getCenter(), z = map.getZoom(), px = map.getSize().y;
     const range = Math.min(9e5, Math.max(1500, 156543.03 * Math.cos((c.lat * Math.PI) / 180) / 2 ** z * px * 1.25));
-    copyLayers(C, viewer, map, o, Math.min(12000, Math.max(300, range * 0.12)));
+    copyLayers(C, viewer, map, o, Math.min(6000, Math.max(250, range * 0.06)));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const target = C.Cartesian3.fromDegrees(c.lng, c.lat, 0);
     const tiltedView = (dur) => viewer.camera.flyToBoundingSphere(new C.BoundingSphere(target, range / 3),

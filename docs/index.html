@@ -347,9 +347,9 @@ L.geoJSON(CD,{style:{color:"#b86413",weight:2,dashArray:"6 5",fill:false},intera
 function legend(){const f=x=>metric==="z"?Math.round(x*100)+"%":fmt(Math.round(x));
  $("#legend").innerHTML=PAL.map((c,i)=>`<i style="background:${c}" title="${i?"over "+f(breaks[i-1]):"up to "+f(breaks[0])}"></i>`).join("")+`<span>${f(breaks[0])} to ${f(breaks[3])}+</span>`}
 legend();
-const MLABEL={n:"overflows in each lift station area",g:"reported gallons in each area",z:"share of overflows with no calculated volume"};
+const MLABEL={n:"overflows",g:"reported gallons",z:"share of overflows with no calculated volume"};
 htx3d(map,()=>{const top=Math.max(...GEO.features.map(val));return{title:"Houston overflows in 3D",
- caption:"Column height: "+MLABEL[metric]+". Dots: single overflows, colored by where the sewage went.",
+ caption:"Each column is a lift station area. Taller and darker: more "+MLABEL[metric]+". Single overflows stay on the 2D map.",
  height:l=>l.feature&&l.feature.properties&&l.feature.properties.n?Math.max(.01,val(l.feature)/top):0,
  describe:l=>{const p=l.feature&&l.feature.properties;return p&&p.n?`<b>${esc(p.name)}</b><br>${fmt(p.n)} overflows, ${fmt(p.g)} reported gallons, ${Math.round(100*p.zero/p.n)}% with no calculated volume${p.project?`<br>Project ${esc(p.project)}`:""}`:null}}});
 $$('input[name=metric]').forEach(r=>r.addEventListener("change",e=>{metric=e.target.value;computeBreaks();areas.setStyle(f=>({fillColor:colorFor(val(f))}));legend()}));
