@@ -1,0 +1,29 @@
+project_id,stations_on_map,stations_not_found,overflows_since_april_2021,overflows_last_12_months,station_or_power,blockage,pipe_failure,wet_weather,other
+LS-01,1,,4,0,0,0,0,0,0
+LS-02,1,Northbrook,2,0,0,0,0,0,0
+LS-03,1,Greens Bayou Crossing #3; Fir Ridge,27,3,0,2,1,0,0
+LS-04,4,,15,2,0,2,0,0,0
+LS-05,0,MUD #237; MUD #159,,,,,,,
+LS-06,3,,256,66,0,45,19,2,0
+LS-07,4,,83,20,0,11,9,0,0
+LS-08,0,Interwood; MUD #266; Vickery,,,,,,,
+LS-09,5,,117,15,0,11,3,1,0
+LS-10,4,,69,8,0,7,1,0,0
+LS-11,1,,170,33,0,26,7,0,0
+LS-12,4,,30,4,0,1,3,0,0
+LS-13,1,Kirby Drive #1,5,0,0,0,0,0,0
+LS-14,1,,7,1,0,0,1,0,0
+LS-15,6,,157,31,1,22,7,0,1
+LS-16,4,Green River Dr; Hempstead #1,79,14,0,10,4,0,0
+LS-17,2,,9,1,0,1,0,0,0
+LS-18,1,,1420,292,1,194,92,5,0
+LS-19,6,,73,7,0,2,5,0,0
+LS-20,5,,47,1,0,1,0,0,0
+LS-21,0,Alief Village; Belle Park #2,,,,,,,
+LS-22,6,,82,18,1,15,2,0,0
+LS-23,4,,7,0,0,0,0,0,0
+LS-24,5,N.E. Sludge Transfer,112,12,0,10,2,0,0
+LS-25,6,,108,12,0,11,1,0,0
+LS-26,5,,191,28,5,13,9,1,0
+LS-27,5,Adler,50,8,0,6,2,0,0
+LS-28,6,,143,25,0,19,6,0,0

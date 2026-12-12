@@ -48,7 +48,14 @@ def check(pid):
     r = [x for x in placebo if x["project_id"] == pid][-1]
     share = float(r["share_of_random_groups_as_extreme"])
     word = "rose" if int(r["after"]) >= int(r["before"]) else "fell"
-    verdict = "This change is unusual." if share < 0.05 else "This change could easily be ordinary variation."
+    tested = sorted({x["project_id"] for x in placebo})
+    strong = all(float(x["share_of_random_groups_as_extreme"]) < 0.05 / len(tested) for x in placebo if x["project_id"] == pid)
+    if strong:
+        verdict = "This change is unusual in both time windows."
+    elif share < 0.05:
+        verdict = f"Borderline. {len(tested)} projects were tested, and a result like this can arise by chance."
+    else:
+        verdict = "This change could easily be ordinary variation."
     often = "Fewer than 1 in 1,000" if share < 0.001 else f"{share:.0%}"
     return station_note(pid) + (f"<p><b>{verdict}</b> {often} of random groups of other stations {word} at least this much. "
             f"Counting only overflows with a calculated volume: {r['before_with_volume']} before, {r['after_with_volume']} after.</p>")
@@ -110,13 +117,15 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:900px;margin:auto;padding:16px;color:#1b1b1b}
 #map{height:520px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}
-.big{font-size:18px}.stat{font-size:40px;font-weight:700}@media print{#map{display:none}}</style></head><body>
+.big{font-size:18px}.stat{font-size:40px;font-weight:700}@media print{#map{display:none}}@media(max-width:700px){table{display:block;overflow-x:auto;font-size:13px}}</style></head><body>
 <h1>Houston sewage overflows: did the fixes follow through?</h1>
 <p>Every overflow in the city's monthly consent decree reports, April 2021 to October 2026.</p>
-<p><a href="brief.html">One-page printable summary</a></p>
+<p><a href="ledger.html">Promise ledger</a> · <a href="brief.html">One-page printable summary</a></p>
 <p><span class="stat">@TOTAL@</span> overflows. <span class="stat">@ZPCT@</span> have no calculated volume.</p>
 <p>The city reports 0 gallons when it saw evidence of an overflow but none was active, so volume could not be calculated. A 0 is not a measurement of zero.</p>
 @YEARS@
+<h2>The promise ledger</h2>
+@LEDGER@
 <h2>Map</h2><p>Darker areas had more overflows. Blue outlines are stations in a completed project. Click an area.</p><div id="map"></div>
 <h2>Search an address or street</h2>
 <input id="q" type="search" placeholder="For example: CAPITOL" style="font:inherit;padding:8px;width:100%;box-sizing:border-box">
@@ -126,7 +135,7 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <p><b>A change after a project does not show that the project caused it.</b> Other work, weather and reporting practice may differ between windows.</p>
 @CARDS@
 <h2>How the comparison was tested</h2>
-<p>For each project we drew 5,000 random groups of other stations with a similar number of overflows beforehand and compared their change over the same dates. Three projects were tested. This does not show cause.</p>
+<p>For each project we drew 5,000 random groups of other stations with a similar number of overflows beforehand and compared their change over the same dates. Several projects were tested, so one unusual result could arise by chance. This does not show cause.</p>
 <h2>Addresses with the most reported overflows</h2>@TOP@
 <h2>Data, sources and limits</h2>
 <ul><li><a href="@REPO@/blob/main/data/overflows.csv">Download the dataset</a>. Each row names its source PDF and page.</li>
@@ -155,7 +164,49 @@ recent.map(([d,file,pg])=>`<a target="_blank" href="${esc(URLS[file]?URLS[file]+
 def js(value):
     return json.dumps(value, separators=(",", ":")).replace("</", "<\\/")
 
+ledger = read("data/ledger.csv")
+evidence = {e["project_id"]: e for e in read("data/evidence.csv")}
+annual = {r["source_file"]: r["url"] for r in read("data/annual_sources.csv")}
+
+def cite(source, page, label):
+    return f"<a href='{escape(annual[source])}#page={page}'>{label} p.{page}</a>" if source in annual else f"{escape(source)} p.{page}"
+
+late = sorted((p for p in ledger if p["months_after_deadline"] not in ("", "0")), key=lambda p: -int(p["months_after_deadline"]))
+open_now = [p for p in ledger if p["status"] != "Complete"]
+ledger_summary = (
+    f"<p class='big'>We followed {len(ledger)} numbered projects through six city annual reports. "
+    f"<b>{len(late)} are listed as completed after the deadline first shown for them</b>, allowing for extensions we found on file.</p>"
+    + table(["Project", "Deadline first listed", "Extension on file", "Listed complete", "Months after"],
+            [(p["project_id"], p["deadline_first_listed"], p["extension_on_file"] or "none found", p["latest_listed_date"], p["months_after_deadline"]) for p in late])
+    + "<p>This is what the reports list. It is not a finding that the city violated the consent decree: extensions may exist that these reports do not show.</p>"
+    + "<p><a href='ledger.html'>see every project, its date history and the overflows in its service areas</a></p>")
+
+body_rows = []
+for p in ledger:
+    e = evidence.get(p["project_id"])
+    near = "not mapped"
+    if e and e["overflows_last_12_months"] != "":
+        near = (f"<b>{e['overflows_last_12_months']}</b><br><small>station or power {e['station_or_power']}, blockage {e['blockage']}, "
+                f"pipe {e['pipe_failure']}, wet weather {e['wet_weather']}, other {e['other']}</small>")
+        if e["stations_not_found"]:
+            near += f"<br><small>Not on map: {escape(e['stations_not_found'])}</small>"
+    sources = cite(p["latest_source_file"], p["latest_page"], "latest report")
+    if p["deadline_source_file"]:
+        sources += "<br>" + cite(p["deadline_source_file"], p["deadline_page"], "first deadline")
+    if p["extension_on_file"].startswith("60"):
+        sources += "<br>" + cite("005-cd_annual_report_fy2024.pdf", 126, "extension")
+    body_rows.append(f"<tr><td><b>{p['project_id']}</b><br><small>{escape(p['name'].replace(' | ', ', '))}</small></td>"
+                     f"<td>{escape(p['status'])}</td><td>{escape(p['date_history'])}</td><td>{p['months_after_deadline']}</td>"
+                     f"<td>{near}</td><td>{sources}</td></tr>")
+ledger_page = (f"<title>Promise ledger</title>{{STYLE}}<p><a href='index.html'>Back to the map</a></p><h1>Promise ledger</h1>"
+    f"<p>{len(ledger)} numbered consent decree projects from the FY2021 to FY2026 annual reports. {len(open_now)} are not listed as complete. "
+    "Date history shows the date or year each report listed. Overflow counts cover November 2025 to October 2026 and are shown only for lift station projects. "
+    "An overflow in a station service area is not necessarily something its project could prevent.</p>"
+    "<table><tr><th>Project</th><th>Status</th><th>Date history</th><th>Months after deadline</th><th>Overflows in the service areas, last 12 months</th><th>Sources</th></tr>"
+    + "".join(body_rows) + "</table>")
+
 for key, value in {
+    "@LEDGER@": ledger_summary,
     "@TOTAL@": f"{total:,}", "@ZPCT@": f"{zero / total:.1%}",
     "@YEARS@": table(["Year (2021 from April, 2026 to October)", "Overflows", "Volume not calculated", "Share"], year_rows),
     "@CARDS@": "".join(cards), "@TOP@": table(["Address", "Overflows"], top),
@@ -172,7 +223,7 @@ print(len(features), "areas,", len(page) // 1024, "KB")
 STYLE = ("<meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
          "<style>body{font:15px/1.45 system-ui,sans-serif;max-width:860px;margin:auto;padding:16px;color:#1b1b1b}"
          "table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:3px 8px;text-align:left}"
-         "svg{width:100%;height:auto}@media print{body{font-size:12px;padding:0}a{color:#000}}</style>")
+         "svg{width:100%;height:auto}@media print{body{font-size:12px;padding:0}a{color:#000}}@media(max-width:700px){table{display:block;overflow-x:auto;font-size:13px}}body{overflow-wrap:anywhere}</style>")
 
 def link(e):
     url = urls.get(e["source_file"])
@@ -221,10 +272,16 @@ for p in projects:
 brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}"
          "<h1>Houston sewage overflows: follow-through summary</h1>"
          f"<p>{total:,} overflows in the city's monthly reports, April 2021 to October 2026. {zero / total:.1%} have no calculated volume.</p>"
-         "<h2>Completed projects</h2>"
+         "<h2>The promise ledger</h2>"
+         + f"<p>{len(ledger)} numbered projects in six city annual reports. {len(late)} are listed as completed after the deadline first shown for them, allowing for extensions we found. This is not a finding of violation.</p>"
+         + table(["Project", "Deadline first listed", "Listed complete", "Months after"],
+                 [(p["project_id"], p["deadline_first_listed"], p["latest_listed_date"], p["months_after_deadline"]) for p in late])
+         + "<p>LS-22 (six stations) is listed for 2026 and was still shown as in progress on June 30, 2026.</p>"
+         "<h2>Completed projects: overflows before and after</h2>"
          + table(["Project", "Reported complete", "Overflows before and after", "Window", "Random groups as extreme"], summary)
          + "<p>A small share means the change is unusual compared with other stations. It does not show what caused it. None of the overflows around the LS-06 stations was attributed to a pump, lift station or power problem, so these counts do not test whether that work succeeded.</p>"
          "<h2>Questions to ask the city</h2><ul>"
+         "<li>Is LS-22 on track to finish in 2026?</li>"
          "<li>What explains the rise in pipe and blockage overflows around the LS-06 stations after February 2025?</li>"
          "<li>What checks confirm that a completed project reduced overflows?</li>"
          "<li>Why has the share of overflows with no calculated volume risen since 2021?</li></ul>"
@@ -234,3 +291,6 @@ brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}"
          f"<p>Data and code: <a href='{REPO}'>{REPO}</a></p>")
 open("docs/brief.html", "w", encoding="utf-8").write("<!doctype html>" + brief)
 print("project pages and brief written")
+
+open("docs/ledger.html", "w", encoding="utf-8").write("<!doctype html>" + ledger_page.replace("{STYLE}", STYLE))
+print("ledger page written")
