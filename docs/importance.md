@@ -4,7 +4,7 @@
 
 - City map records hold 18,646 sewage overflows from May 2021 through April 2026. That is about 10 a day, for five years.
 - 11,571 of them (62%) were on private property, where residents usually carry the repair cost.
-- The city's monthly reports of public-system overflows list 1,697 in 2024 and 1,571 in 2025.
+- The city's monthly reports of public-system overflows list 1,697 overflows in 2024 and 1,571 in 2025.
 - Heavy rain makes it worse: on days with more than 2 inches over two days, the city system averaged 7.6 overflows, against 3.9 after two dry days.
 
 ## The promise

@@ -1,4 +1,4 @@
-"""Recompute every hand-written number in the README, the importance note and the demo script
+"""Recompute every hand-written number in the technical notes, the importance note and the demo script
 from the CSVs, and fail if the text no longer matches. Run after run_all.py --offline.
 
 Each check rebuilds a phrase from the data and requires it to appear word for word in the file.
@@ -9,6 +9,7 @@ from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 from stations import group
+import json
 import repeat
 
 def read(path):
@@ -102,30 +103,24 @@ README.append("LS-22 is listed for 2026 and was shown as in progress on June 30,
 
 IMPORTANCE = [f"list {by_year['2024']:,} overflows in 2024 and {by_year['2025']:,} in 2025"]
 
-# Numbers the demo script will say out loud. Keep in step with docs/demo_script.md once it exists.
-def rank_phrase(a):
-    r = rankings[a]
-    return f"{a.title()}: #{r['rank_by_count']} by count, #{int(r['rank_by_gallons']):,} by gallons"
-a1 = next(a for a in areas if a["area"] == "1")
+# Numbers the demo script will say out loud. Keep in step with docs/demo_script.md 
+city_points = json.load(open("docs/check_data.json"))["points"]
+toolkit = json.load(open("docs/toolkit_data.json"))
 ls06 = projects["LS-06"]
 done = date.fromisoformat(ls06["completion_date"])
-ls06_24 = sum(r["area"] in set(ls06["ls_names"].split(";")) and done - timedelta(730) < date.fromisoformat(r["date"]) <= done
-              for r in joined)
 DEMO = [
-    f"LS-06: {ls06_24} overflows in the 24 months before completion",
-    f"Area 1: {a1['overflows']} overflows, {a1['wet_weather']} wet weather, {a1['overflows_last_12_months']} in the last 12 months",
-    rank_phrase("6768 RENWICK DR"),
-    rank_phrase("2120 WALKER ST"),
-    f"completion marked ({done:%B} {done.day}, {done.year})",
-    f"Over {round(int(window('LS-06')['window_days']) / 30.44)} months each side: {window('LS-06')['before']} overflows before, "
-    f"{window('LS-06')['after']} after",
-    "Across all other service areas, overflows fell" if elsewhere("LS-06", "after") < elsewhere("LS-06", "before")
+    f"{len(city_points):,} overflows in five years",
+    f"about {len(city_points) / 1826:.0f} a day",
+    f"{['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][len(late)]} projects are listed as finished after their first deadline",
+    f"listed complete on {done:%B} {done.day}, {done.year}",
+    f"In the {round(int(window('LS-06')['window_days']) / 30.44)} months before, its station areas had {window('LS-06')['before']} overflows",
+    f"months after, {window('LS-06')['after']}",
+    "Across the other station areas, overflows fell" if elsewhere("LS-06", "after") < elsewhere("LS-06", "before")
     else "LS-06 elsewhere did not fall",
-    "Fewer than 1 in 1,000 random groups" if float(window("LS-06")["share_of_random_groups_as_extreme"]) < 0.001
-    else "LS-06 random share changed",
-    "None of those overflows was blamed on a pump" if not station_overflows_near("LS-06") else "LS-06 HAS station overflows",
-    f"lists it as \"Project in design\"" if a1["status_fy2026"].startswith("Project in design") else "Area 1 status changed",
-    f"{pct1(zero / total)} of overflows have no calculated volume",
+    "none of those overflows was blamed on pumps or power" if not station_overflows_near("LS-06") else "LS-06 HAS station overflows",
+    f"{pct1(zero / total)} of overflows",
+    f"6768 Renwick Drive: #{rankings['6768 RENWICK DR']['rank_by_count']} by count, #{int(rankings['6768 RENWICK DR']['rank_by_gallons']):,} by gallons",
+    f"{len(toolkit['hoods'])} neighborhoods",
 ]
 
 # Clinton Drive cross-check paragraph in the README
@@ -164,7 +159,7 @@ def unchecked(path, text, phrases):
         print(f"     not covered in {path} (check by eye): {', '.join(left)}")
 
 failures = 0
-for path, phrases in (("README.md", README), ("docs/importance.md", IMPORTANCE), ("docs/demo_script.md", DEMO)):
+for path, phrases in (("docs/technical.md", README), ("docs/importance.md", IMPORTANCE), ("docs/demo_script.md", DEMO)):
     n, text = check(path, phrases)
     failures += n
     if text:
