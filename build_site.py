@@ -55,7 +55,7 @@ def causes(stations, done, days):
                 before[c] += 1
             elif done < d <= done + span:
                 after[c] += 1
-    names = sorted(set(before) | set(after), key=lambda c: -(before[c] + after[c]))
+    names = sorted(set(before) | set(after), key=lambda c: (-(before[c] + after[c]), c))
     return table(["Reported cause", "Before", "After"], [(c.capitalize(), before[c], after[c]) for c in names])
 
 rows = read("data/joined.csv")
