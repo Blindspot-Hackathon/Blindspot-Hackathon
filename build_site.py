@@ -11,7 +11,7 @@ from stations import group as cause_group
 from sitenav import nav
 
 CITY = "https://www.houstonpublicworks.org/wastewater-cd"
-REPO = "https://github.com/miheerparasnis-max/Blindspot-Hackathon"
+REPO = "https://github.com/Blindspot-Hackathon/Blindspot-Hackathon"
 
 def read(path):
     return list(csv.DictReader(open(path, encoding="utf-8-sig")))
