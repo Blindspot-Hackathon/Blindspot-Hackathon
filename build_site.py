@@ -8,6 +8,7 @@ from math import log10
 import repeat as repeat_mod
 from analyze import WET_INCHES, contains as in_geom
 from stations import group as cause_group
+from sitenav import nav
 
 CITY = "https://www.houstonpublicworks.org/wastewater-cd"
 REPO = "https://github.com/miheerparasnis-max/Blindspot-Hackathon"
@@ -213,7 +214,7 @@ for p in sorted(ledger, key=lambda p: (["LS", "FM", "CP"].index(p["project_id"][
     body_rows.append(f"<tr><td><b>{p['project_id']}</b><br><small>{escape(project_name(p))}</small></td>"
                      f"<td>{escape(p['status'])}</td><td>{escape(p['date_history'])}</td><td>{p['months_after_deadline']}</td>"
                      f"<td>{near}</td><td>{sources}</td></tr>")
-ledger_page = (f"<title>Promise ledger</title>{{STYLE}}<p><a href='index.html'>Back to the map</a></p><h1>Promise ledger</h1>"
+ledger_page = (f"<title>Promise ledger</title>{{STYLE}}{nav('ledger.html')}<h1>Promise ledger</h1>"
     f"<p>{len(ledger)} numbered consent decree projects from the FY2021 to FY2026 annual reports. {len(open_now)} are not listed as complete. "
     "Date history shows the date or year each report listed. Overflow counts cover November 2025 to October 2026 and are shown only for lift station projects. "
     "An overflow in a station service area is not necessarily something its project could prevent.</p>"
@@ -422,7 +423,7 @@ for key, value in {
     "@CDSTATUS@": js({a["area"]: a["status_fy2026"] for a in areas}), "@PTS@": js(pts), "@PADDR@": js(paddr),
     "@PCAUSE@": js(pcause), "@SRC@": js(src_files), "@MONTHS@": js(TMONTHS), "@AREAPROJ@": js(area_proj),
     "@TOP@": js(top_places), "@WATCHPTS@": js(watch_pts), "@SUGGEST@": js(suggest),
-    "@UNPLACED@": str(total - with_point),
+    "@UNPLACED@": str(total - with_point), "@SITENAV@": nav("index.html", bare=True),
     "@NANNUAL@": str(len(annual)), "@WATCHLINE@": watch_line, "@SLIP@": slip_svg(late), "@SLOPE@": slope_svg(rank),
 }.items():
     page = page.replace(key, value)
@@ -478,7 +479,7 @@ for p in projects:
     events = sorted((r for r in rows if r["area"] in group), key=lambda r: r["date"], reverse=True)
     if not events:
         continue
-    body = (f"<title>{pid} overflows</title>{STYLE}<p><a href='index.html'>Back to the map</a></p>"
+    body = (f"<title>{pid} overflows</title>{STYLE}{nav(None)}"
             f"<h1>{pid}: reported complete {p['completion_date']}</h1><p>Stations: {escape('; '.join(sorted(group)))}.</p>"
             + check(pid) + "<h2>Overflows per month</h2><p>The dashed line marks the reported completion. Red bars are later months. "
             "A change does not show that the project caused it.</p>" + chart(events, p["completion_date"])
@@ -500,7 +501,14 @@ for p in projects:
     share = float(x["share_of_random_groups_as_extreme"])
     summary.append((p["project_id"], p["completion_date"], f"{x['before']} to {x['after']}",
                     f"{round(int(x['window_days']) / 30.44)} months each side", "under 0.1%" if share < 0.001 else f"{share:.0%}"))
-brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}"
+# Strictly one letter page on print: tight margins, 8.5-9.5pt type, nothing split across the page.
+BRIEF_PRINT = ("<style>@media print{@page{size:letter;margin:.3in}"
+               "html,body{font-size:9pt;line-height:1.22;max-width:none;margin:0;padding:0}"
+               "h1{font-size:12.5pt;margin:0 0 3pt}h2{font-size:9.5pt;margin:5pt 0 2pt;break-after:avoid;page-break-after:avoid}"
+               "p,li{margin:1.5pt 0}ul{margin:1.5pt 0;padding-left:13pt}"
+               "table{font-size:8.5pt;margin:2pt 0}td,th{padding:.5pt 4pt}"
+               "h1,h2,p,ul,li,table,tr{break-inside:avoid;page-break-inside:avoid}}</style>")
+brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}{BRIEF_PRINT}{nav('brief.html')}"
          "<h1>Houston sewage overflows: follow-through summary</h1>"
          f"<p>{total:,} overflows in the city's monthly reports, April 2021 to October 2026. {zero / total:.1%} have no calculated volume.</p>"
          "<h2>The promise ledger</h2>"
@@ -539,7 +547,7 @@ not_mapped = [p["project_id"] for p in projects if not p["ls_names"]]
 clinton = {r["year"]: r for r in read("data/clinton_check.csv") if r["radius_km"] == "1.0"} if os.path.exists("data/clinton_check.csv") else {}
 DD = f"{REPO}/blob/main/docs/data_dictionary.md"
 
-methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}<p><a href='index.html'>Back to the map</a> · <a href='brief.html'>Summary</a></p>"
+methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}{nav('methods.html')}"
     "<h1>Methods and limits</h1>"
     "<p>How the dataset and every result on this site were built, how we checked them, and what they cannot show. "
     f"All code and data are public: <a href='{REPO}'>{REPO}</a>. Run <code>python run_all.py</code> to rebuild everything from the city's files.</p>"
@@ -651,7 +659,7 @@ for p in projects:
     resumen_rows.append((p["project_id"], fecha(p["completion_date"]), f"{x['before']} a {x['after']}",
                          f"{round(int(x['window_days']) / 30.44)} meses de cada lado", "menos de 0.1%" if share < 0.001 else f"{share:.0%}"))
 waiting_names = [a["area"] for a in waiting]
-resumen = (f"<html lang='es'><title>Desbordamientos de aguas residuales en Houston: resumen</title>{STYLE}"
+resumen = (f"<html lang='es'><title>Desbordamientos de aguas residuales en Houston: resumen</title>{STYLE}{nav('resumen.html')}"
     "<h1>Desbordamientos de aguas residuales en Houston: ¿se cumplieron los arreglos?</h1>"
     "<p>En 2021, Houston firmó un decreto de consentimiento federal (un acuerdo ante un tribunal con la EPA) para reducir los desbordamientos "
     "del alcantarillado sanitario. Cada mes, la ciudad publica una lista de cada desbordamiento. Cada año, publica un informe sobre cada proyecto. "

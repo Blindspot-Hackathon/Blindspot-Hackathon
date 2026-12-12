@@ -27,10 +27,18 @@ function show(lat, lon, label) {
   if (r.station) h += `<p><b>${T("Promised work here", "Obras prometidas aquí")}</b> (${esc(r.station.name)}):</p><ul>${r.station.projects.map(p => `<li>${esc(promiseText(r.station.name, p, lang).split(/(?<=\.) (?=The|El informe)/)[1].replace(/ (Source|Fuente) \(.*$/, ""))} <a href="${esc(p.url)}" target="_blank" rel="noopener">${T("report page", "página del informe")} ${p.page}</a></li>`).join("")}</ul>`;
   else h += `<p>${T("No numbered consent decree project names a lift station area containing this spot.", "Ningún proyecto numerado del decreto nombra un área de estación de bombeo que incluya este lugar.")}</p>`;
   if (r.schools.length) h += `<p>${T("Public schools within ¼ mile", "Escuelas públicas a menos de ¼ de milla")}: ${r.schools.map(s => esc(s.name)).join(", ")}.</p>`;
-  if (!r.inCity) h += `<p class="warn">${T("This spot appears to be outside full-service city limits. Another provider may run the sewers.", "Este lugar parece estar fuera de los límites de servicio completo de la ciudad. Otro proveedor puede operar el alcantarillado.")}</p>`;
+  if (!r.inCity) {
+    const o = act.outsideCity, report = act.help.report;
+    const tel = c => `<a href="tel:+1${c.phone.replace(/\D/g, "")}">${esc(c.phone)}</a>`;
+    h += `<div class="warn" id="outside"><p><b>${T("Outside Houston city limits: not a Houston 311 or City Council matter.", "Fuera de los límites de Houston: no le corresponde al 311 ni al Concejo de Houston.")}</b> ${esc(T(o.note, o.note_es))}</p><p>${T("Report sewage here to:", "Reporte aquí las aguas residuales:")}</p><ul>`
+      + o.contacts.map(c => `<li>${c.url ? `<a href="${esc(c.url)}">${esc(c.name)}</a>` : esc(c.name)}: ${tel(c)}</li>`).join("")
+      + (report?.state ? `<li><a href="${esc(report.state_url)}">${esc(report.state)}</a></li>` : "")
+      + `</ul><p>${T("Your state representative and senator are listed below. County and utility district boards are not in this tool yet.", "Abajo aparecen su representante y senador estatales. Las juntas del condado y de los distritos de servicios todavía no están en esta herramienta.")}</p></div>`;
+  }
   $("facts").innerHTML = h;
   const to = [];
-  for (const m of reps.council) to.push({ level: "council", district: reps.councilDistrict, ...m, tag: m.seat.startsWith("At") ? m.seat : `${T("District", "Distrito")} ${m.seat}` });
+  // Council members only for spots inside full-service city limits, where the city runs the sewers.
+  for (const m of r.inCity ? reps.council : []) to.push({ level: "council", district: reps.councilDistrict, ...m, tag: m.seat.startsWith("At") ? m.seat : `${T("District", "Distrito")} ${m.seat}` });
   for (const level of ["house", "senate"]) {
     const m = reps[level];
     if (!m || !m.name) continue;
@@ -41,6 +49,8 @@ function show(lat, lon, label) {
   $("to").innerHTML = to.map((m, i) => `<option value="${i}">${LEVELS[m.level][lang]} ${esc(m.name)} (${esc(m.tag)})${m.email ? "" : T(": no email published yet", ": sin correo publicado")}</option>`).join("");
   $("composer").hidden = !to.length;
   if (to.length) asks();
+  $("inCity").checked = r.inCity; programs();
+  history.replaceState(null, "", `#${lat.toFixed(4)},${lon.toFixed(4)}`);
 }
 
 function asks() {
@@ -130,4 +140,13 @@ $("feed").innerHTML = base.districts.features.map(f => f.properties.DISTRICT).so
 const feed = () => ($("feedLink").href = `feeds/district-${$("feed").value}.xml`);
 $("feed").onchange = feed; feed();
 $("promises").innerHTML = `<p>${promises.items.length} ${T("consent decree projects need a follow-up question, reports through", "proyectos del decreto ameritan una pregunta de seguimiento (lista en inglés), informes hasta el")} ${esc(promises.asOf)}:</p><ul>${promises.items.map(i => `<li>${esc(i.title)}</li>`).join("")}</ul>`;
-if (location.hash.startsWith("#at=")) { const [y, x] = location.hash.slice(4).split(",").map(Number); if (Number.isFinite(y) && Number.isFinite(x)) show(y, x, `${y}, ${x}`); }
+// A location passed in the address, as #29.7604,-95.3698 (from Check my block) or the older #at=29.7604,-95.3698.
+const fromHash = () => {
+  const m = location.hash.match(/^#(?:at=)?(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/);
+  if (!m) return;
+  const [y, x] = [Number(m[1]), Number(m[2])];
+  show(y, x, `${y.toFixed(4)}, ${x.toFixed(4)}`);
+  document.getElementById("write").scrollIntoView();
+};
+fromHash();
+addEventListener("hashchange", fromHash);

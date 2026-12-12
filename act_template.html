@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Take action: Houston sewage overflows</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:14px}
+h2{margin:1.4em 0 .4em;border-top:1px solid #ccc;padding-top:.6em}
+input,select,button{padding:6px 9px;font:inherit;max-width:100%;box-sizing:border-box}textarea{width:100%;box-sizing:border-box;font:13px/1.4 system-ui}
+#map{height:320px;border:1px solid #bbb}.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+label.ask{display:block;margin:3px 0}.row label{max-width:100%}#to{width:100%}.row>label:has(#to){width:100%}.note{color:#555;font-size:.88em}.warn{border-left:4px solid #c0392b;padding-left:8px}
+a.btn{display:inline-block;border:1px solid #888;border-radius:4px;padding:6px 10px;text-decoration:none;color:inherit}
+</style>
+@SITENAV@
+<p><a href="ledger.html" data-i="ledger">Promise ledger</a> · <a href="private.html" data-i="private">Private sewer lines</a> · <button id="lang" type="button">Español</button></p>
+<h1 data-i="title">Take action</h1>
+<p><a href="#write" data-i="navWrite">Email your representatives</a> · <a href="#incident" data-i="navNow">Sewage at my home now</a> · <a href="#follow" data-i="navFollow">Follow new overflows</a></p>
+
+<h2 id="write" data-i="h1">1. Email your representatives</h2>
+<p data-i="tap">Tap your location on the map or type an address.</p>
+<div class="row"><input id="q" data-ip="qPh" placeholder="Street address in Houston" size="34"><button id="go" data-i="find">Find</button><button id="me" data-i="me">Use my location</button></div>
+<p class="note" data-i="osm">A typed address is sent to OpenStreetMap to locate it.</p>
+<div id="map"></div>
+<div id="facts" aria-live="polite"></div>
+<div id="composer" hidden>
+<div class="row"><label><span data-i="to">Send to</span> <select id="to"></select></label></div>
+<div class="row"><label><span data-i="mailLang">Email language</span> <select id="mailLang"><option value="en">English</option><option value="es">Español</option></select></label></div>
+<div id="asks"></div>
+<div class="row"><input id="name" data-ip="namePh" placeholder="Your name"><label><input type="checkbox" id="exact"> <span data-i="exact">Include my street address text</span></label></div>
+<textarea id="story" rows="3" data-ip="storyPh" placeholder="Optional: what you have seen or experienced, in your own words"></textarea>
+<div class="row"><input id="subject" size="60" aria-label="Subject"></div>
+<textarea id="body" rows="16" aria-label="Message"></textarea>
+<div class="row" id="send"></div>
+<div id="copyEs" hidden><p data-i="esCopy">Spanish copy, so you know what the email says. It is not sent.</p><textarea id="bodyEs" rows="14" readonly></textarea></div>
+<p class="note" data-i="yours">You send this from your own email account. Read it first. This site sends nothing.</p>
+</div>
+
+<h2 id="incident" data-i="h2">2. Sewage at my home now</h2>
+<div class="row">
+<select id="where"><option value="home" data-i="inside">Backing up inside</option><option value="yard" data-i="yard">In the yard</option><option value="street" data-i="street">In the street</option><option value="water" data-i="ditch">In a ditch or bayou</option></select>
+<select id="tenure"><option value="own" data-i="own">I own</option><option value="rent" data-i="rent">I rent</option></select>
+<label><span data-i="seen">Date first seen</span> <input type="date" id="date"></label><button id="plan" data-i="show">Show what to do</button></div>
+<div id="steps" aria-live="polite"></div>
+<h3 data-i="logH">Evidence log</h3>
+<p class="note" data-i="logNote">Saved only in this browser. Download a copy to keep.</p>
+<div class="row"><input id="logText" data-ip="logPh" placeholder="What happened, who you called, request number" size="50"><button id="logAdd" data-i="add">Add entry</button><button id="logGet" data-i="dl">Download log</button></div>
+<ul id="log"></ul>
+<h3 data-i="fuH">Follow-up message</h3>
+<div class="row"><input id="req" data-ip="reqPh" placeholder="311 request number"><input id="reqPlace" data-ip="addrPh" placeholder="Address"><button id="fu" data-i="fuBtn">Write follow-up</button></div>
+<textarea id="fuText" rows="7" hidden></textarea>
+<h3 data-i="helpH">Repair help</h3>
+<div class="row"><label><input type="checkbox" id="inCity" checked> <span data-i="inCity">I live in Houston city limits</span></label><label><input type="checkbox" id="owner" checked> <span data-i="owner">I own and live in the home</span></label></div>
+<div class="row"><label><span data-i="income">Household income</span> <select id="ami"><option value="50" data-i="ami50">50% of area median or less</option><option value="80" data-i="ami80">51 to 80%</option><option value="999" data-i="amiHi">above 80%, or not sure</option></select></label><input id="zip" placeholder="ZIP" size="6"><label><input type="checkbox" id="vet"> <span data-i="vet">Veteran</span></label><label><input type="checkbox" id="storm"> <span data-i="storm">Damaged by the 2024 derecho or Beryl</span></label></div>
+<div id="programs"></div>
+
+<h2 id="follow" data-i="h3">3. Follow new overflows</h2>
+<p data-i="feedP">Pick a council district and add its feed to any feed reader. These list newly published city records, not live conditions.</p>
+<div class="row"><select id="feed"></select><a class="btn" id="feedLink" data-i="feed">Open feed</a><a class="btn" href="feeds/promises.xml" data-i="pfeed">Promise monitor feed</a></div>
+<div id="promises"></div>
+<script type="module" src="act.js"></script>

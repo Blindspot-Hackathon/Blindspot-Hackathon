@@ -7,6 +7,7 @@ import csv, gzip, json, os
 from collections import defaultdict
 import requests
 from areas import contains
+from sitenav import nav
 
 TRACT_URL = ("https://geohwp.houstontx.gov/arcgis/rest/services/03_BaseData_External/Census/MapServer/2/query")
 SINCE, UNTIL = "2021-05-01", "2026-04-30"   # five years, the latest the city layer covers
@@ -109,7 +110,7 @@ def main():
     by_tract = {r["tract"]: r for r in rows}
     for f in shapes["features"]:
         f["properties"] = by_tract[key(f["properties"]["CEN_GEOID"])]
-    page = PAGE.replace("@GEO@", json.dumps(shapes, separators=(",", ":"))).replace("@N@", f"{len(rows):,}")
+    page = PAGE.replace("@GEO@", json.dumps(shapes, separators=(",", ":"))).replace("@N@", f"{len(rows):,}").replace("@SITENAV@", nav("city.html"))
     open("docs/city.html", "w", encoding="utf-8").write(page)
     zero = sum(not (r["public_overflows_all"] or r["private_overflows_all"]) for r in rows)
     print(len(rows), "tracts,", len(inside), "with centre in city,", zero, "with no overflow record,",
@@ -119,7 +120,7 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Every Houston tract: sewer records</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:1000px;margin:auto;padding:16px}#map{height:640px}select{font:inherit;padding:6px}</style>
-</head><body><p><a href="index.html">Back</a></p><h1>Sewer records for every Houston census tract</h1>
+</head><body>@SITENAV@<h1>Sewer records for every Houston census tract</h1>
 <p>@N@ tracts: every one centred inside the city, plus others with at least 10 city sewer records. City records, May 2021 to April 2026. Click a tract.</p>
 <p>Colour by <select id="f"><option value="public_overflows_5y">Public sewer overflows</option>
 <option value="private_overflows_5y">Private-property overflows</option><option value="stoppages_5y">Sewer stoppages</option>

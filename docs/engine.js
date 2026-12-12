@@ -142,12 +142,12 @@ export function promiseText(station, project, lang = "en") {
   if (lang === "es") {
     const state = done
       ? `como terminado${late > 0 ? `, ${count(late, "mes", "meses")} después del primer plazo publicado (contando las prórrogas que encontramos)` : ""}`
-      : `como "${status}", con la fecha ${listed}`;
+      : `${status === "In Progress" ? "como en curso" : `como "${status}"`}, con la fecha ${listed}`;
     return `Este lugar está en el área de servicio de la estación de bombeo ${station}. El informe anual de la ciudad presenta el proyecto ${id} del decreto por consentimiento ${state}. Fuente (página ${page}): ${url}`;
   }
   const state = done
     ? `as complete${late > 0 ? `, ${count(late, "month", "months")} after the first deadline shown for it (allowing for extensions we found)` : ""}`
-    : `as "${status}", with the date ${listed}`;
+    : `${status === "In Progress" ? "as in progress" : `as "${status}"`}, with the date ${listed}`;
   return `This location is in the service area of the city's ${station} lift station. The city's annual report lists consent decree project ${id} ${state}. Source (page ${page}): ${url}`;
 }
 

@@ -1,9 +1,11 @@
-"""Collect what the action tools need into docs/act_data.json."""
+"""Collect what the action tools need into docs/act_data.json, and write docs/act.html from act_template.html."""
 import csv
 import json
 from pathlib import Path
 
 import pandas as pd
+
+from sitenav import nav
 
 CIVIC = Path("data/civic")
 
@@ -88,7 +90,23 @@ data = {
     "senate": json.load(open(CIVIC / "senate_districts.geojson")),
     "schools": [[r["name"], float(r["lat"]), float(r["lon"])] for r in rows(CIVIC / "schools.csv")],
     "help": json.load(open(CIVIC / "help.json")),
+    # Outside full-service city limits, sewers are usually run by a municipal utility district (MUD), not Houston,
+    # so 311 and City Council cannot act on them. These are the agencies to call instead.
+    "outsideCity": {
+        "note": "This spot is outside Houston's full-service city limits. Sewers here are usually run by a municipal "
+                "utility district (MUD) or another city, so Houston 311 and City Council have no jurisdiction over them. "
+                "Your water bill names the district that runs your sewers.",
+        "note_es": "Este lugar está fuera de los límites de servicio completo de Houston. Por lo general el alcantarillado aquí lo opera "
+                   "un distrito municipal de servicios (MUD) u otra ciudad, así que el 311 y el Concejo de Houston no tienen jurisdicción. "
+                   "Su recibo del agua indica qué distrito opera su alcantarillado.",
+        "contacts": [
+            {"name": "Harris County Pollution Control Services", "phone": "713-920-2831", "url": ""},
+            {"name": "TCEQ environmental complaints and spills", "phone": "800-832-8224",
+             "url": "https://www.tceq.texas.gov/compliance/complaints/index.html"},
+        ],
+    },
 }
 Path("docs/act_data.json").write_text(json.dumps(data, separators=(",", ":")))
+Path("docs/act.html").write_text(Path("act_template.html").read_text().replace("@SITENAV@", nav("act.html")))
 print(f"city records to {city_end}; {len(recent)} newer report overflows placed, "
       f"{data['recentUnplaced']} not placed; reports to {data['reportsEnd']}")

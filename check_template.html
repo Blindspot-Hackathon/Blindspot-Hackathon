@@ -12,11 +12,12 @@ button{padding:7px 12px;cursor:pointer}
 .big{display:flex;gap:10px;flex-wrap:wrap}.big div{border:1px solid #ccc;border-radius:6px;padding:8px 12px;flex:1;min-width:150px}
 .big b{display:block;font-size:1.7em}textarea{width:100%;height:250px;font:13px/1.4 system-ui;box-sizing:border-box}
 .note{color:#555;font-size:.88em}
+a.act{display:inline-block;margin:10px 0 4px;padding:9px 14px;background:#1a1a17;color:#fff;border-radius:5px;text-decoration:none;font-weight:600}a.act:hover{background:#7a3e0e}
 @media print{@page{size:letter;margin:.5in}body{font-size:11px;padding:0}.noprint,#map{display:none}
 .big b{font-size:1.3em}textarea{display:none}#letterPrint{display:block!important}h2{margin:.5em 0 .2em}}
 #letterPrint{display:none;white-space:pre-wrap;border-top:1px solid #999;padding-top:6px}
 </style>
-<p class="noprint"><a href="index.html">Home</a> · <a href="ledger.html">Promise ledger</a> · <a href="city.html">Every census tract</a> · <a href="act.html">Take action</a></p>
+@SITENAV@
 <h1>Check my block</h1>
 <p>Tap the map, use your location, or type a street address. You will see recorded sewage overflows within a quarter mile from May 2021 through April 2026.</p>
 <div class="row noprint"><input type="text" id="q" placeholder="Street address in Houston"><button id="go">Find</button><button id="me">Use my location</button></div>
@@ -47,6 +48,8 @@ function show(lat,lon,label){
   const where=label||`${lat.toFixed(4)}, ${lon.toFixed(4)}`;
   let h=`<h2>${esc(where)}</h2>`;
   if(!inCity)h+=`<p><b>This spot appears to be outside Houston's full-service city limits.</b> A utility district or another city may run the sewers, and the city's records here may be incomplete. Check your water bill for the provider.</p>`;
+  const actHref=`act.html#${lat.toFixed(4)},${lon.toFixed(4)}`;
+  h+=`<p class="noprint"><a class="act" id="actLink" href="${actHref}">Take Action for This Location →</a><br><span class="note">Your representatives, nearby schools, and who to call${inCity?'':' outside city limits'}.</span></p>`;
   h+=`<div class="big"><div><b>${n}</b>overflow${n===1?'':'s'} within ¼ mile in 5 years</div><div><b>${wet}</b>entered a storm drain or reached water</div><div><b>${n-pub}</b>on private property, ${pub} on the public system</div></div>`;
   if(n)h+=`<p>Most recent: ${last}. Main recorded causes: ${top.map(t=>`${esc(t[0])} (${t[1]})`).join(', ')}. By year starting each May: ${Object.keys(years).sort().map(y=>`${y}: ${years[y]}`).join(', ')}.</p>`;
   else h+=`<p>No overflow is recorded here in this period. That does not show the pipes are sound.</p>`;
