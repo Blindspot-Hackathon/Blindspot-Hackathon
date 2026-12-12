@@ -4,6 +4,12 @@
     python scrape.py                 # downloads PDFs to data/raw
     python parse.py data/raw         # writes data/overflows.csv and data/validation.csv
     python audit.py                  # zero-volume audit and rankings
+    python geocode.py                # data/locations.csv
+    python rainfall.py               # data/rainfall.csv
+    python analyze.py                # data/joined.csv and data/before_after.csv
+
+`analyze.py` also needs `data/boundaries.geojson` (lift station polygons, not yet located) and
+`ls_name` filled in for each row of `projects.csv`.
 
 Source: Houston Public Works monthly SSO reports.
 A volume of 0 is reported as "not calculated", following the city's footnote.
