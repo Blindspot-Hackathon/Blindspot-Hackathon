@@ -15,10 +15,18 @@ function show(lat, lon, label) {
   let h = `<p><b>${r.total}</b> overflow${r.total === 1 ? "" : "s"} within ¼ mile, ${PERIOD}: ${r.publicSystem} public, ${r.privateSystem} private property; ${r.toDrainOrWater} entered a storm drain or reached water.</p>`;
   if (r.newerPublic.length) h += `<p><b>${r.newerPublic.length}</b> more public overflows in monthly reports through ${r.dataThrough.reports}.</p>`;
   if (r.schools.length) h += `<p>Public schools within ¼ mile: ${r.schools.map(s => esc(s.name)).join(", ")}.</p>`;
-  if (!r.inCity) h += `<p class="warn">This spot appears to be outside full-service city limits. Another provider may run the sewers.</p>`;
+  if (!r.inCity) {
+    const o = act.outsideCity, report = act.help.report;
+    const tel = c => `<a href="tel:+1${c.phone.replace(/\D/g, "")}">${esc(c.phone)}</a>`;
+    h += `<div class="warn" id="outside"><p><b>Outside Houston city limits: not a Houston 311 or City Council matter.</b> ${esc(o.note)}</p><p>Report sewage here to:</p><ul>`
+      + o.contacts.map(c => `<li>${c.url ? `<a href="${esc(c.url)}">${esc(c.name)}</a>` : esc(c.name)}: ${tel(c)}</li>`).join("")
+      + (report?.state ? `<li><a href="${esc(report.state_url)}">${esc(report.state)}</a></li>` : "")
+      + `</ul><p>Your state representative and senator are listed below. County and utility district boards are not in this tool yet.</p></div>`;
+  }
   $("facts").innerHTML = h;
   const to = [];
-  for (const m of reps.council) to.push({ level: "council", district: reps.councilDistrict, ...m, tag: m.seat.startsWith("At") ? m.seat : `District ${m.seat}` });
+  // Council members only for spots inside full-service city limits, where the city runs the sewers.
+  for (const m of r.inCity ? reps.council : []) to.push({ level: "council", district: reps.councilDistrict, ...m, tag: m.seat.startsWith("At") ? m.seat : `District ${m.seat}` });
   for (const level of ["house", "senate"]) {
     const m = reps[level];
     if (!m || !m.name) continue;
@@ -29,6 +37,8 @@ function show(lat, lon, label) {
   $("to").innerHTML = to.map((m, i) => `<option value="${i}">${LEVELS[m.level]} ${esc(m.name)} (${esc(m.tag)})${m.email ? "" : ": no email published yet"}</option>`).join("");
   $("composer").hidden = !to.length;
   if (to.length) asks();
+  $("inCity").checked = r.inCity; programs();
+  history.replaceState(null, "", `#${lat.toFixed(4)},${lon.toFixed(4)}`);
 }
 
 function asks() {
@@ -112,4 +122,13 @@ $("feed").innerHTML = base.districts.features.map(f => f.properties.DISTRICT).so
 const feed = () => ($("feedLink").href = `feeds/district-${$("feed").value}.xml`);
 $("feed").onchange = feed; feed();
 $("promises").innerHTML = `<p>${promises.items.length} consent decree projects need a follow-up question (reports through ${esc(promises.asOf)}):</p><ul>${promises.items.map(i => `<li>${esc(i.title)}</li>`).join("")}</ul>`;
-if (location.hash.startsWith("#at=")) { const [y, x] = location.hash.slice(4).split(",").map(Number); if (Number.isFinite(y) && Number.isFinite(x)) show(y, x, `${y}, ${x}`); }
+// A location passed in the address, as #29.7604,-95.3698 (from Check my block) or the older #at=29.7604,-95.3698.
+const fromHash = () => {
+  const m = location.hash.match(/^#(?:at=)?(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/);
+  if (!m) return;
+  const [y, x] = [Number(m[1]), Number(m[2])];
+  show(y, x, `${y.toFixed(4)}, ${x.toFixed(4)}`);
+  document.getElementById("write").scrollIntoView();
+};
+fromHash();
+addEventListener("hashchange", fromHash);
