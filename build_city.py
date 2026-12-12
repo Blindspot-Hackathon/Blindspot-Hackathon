@@ -69,6 +69,11 @@ def main():
         ej[g][0] += pop
         ej[g][1] += pop * number(r["LOWINCPCT"])
 
+    pipes = defaultdict(list)   # tract: (feet, install year or None)
+    for r in read("pipes"):
+        pipes[key(r["TRACTGEOID"])].append((number(r["Shape.STLength()"]),
+                                            int(r["INSTALLED"][:4]) if r["INSTALLED"][:4].isdigit() else None))
+
     rows = []
     for g in keep:
         pop = int(number(tracts[g]["CPOP_2020"]))
@@ -77,6 +82,11 @@ def main():
                "low_income_share": round(ej[g][1] / ej[g][0], 3) if ej[g][0] else "",
                **{k: c.get(k, 0) for k in COLUMNS}}
         row["public_overflows_5y_per_1000"] = round(row["public_overflows_5y"] * 1000 / pop, 2) if pop >= 500 else ""
+        miles = sum(f for f, _ in pipes[g]) / 5280
+        dated = sum(f for f, y in pipes[g] if y)
+        row["public_gravity_main_miles"] = round(miles, 2)
+        row["pipe_share_installed_before_1970"] = round(sum(f for f, y in pipes[g] if y and y < 1970) / dated, 3) if dated else ""
+        row["public_overflows_5y_per_10_miles"] = round(row["public_overflows_5y"] * 10 / miles, 2) if miles >= 1 else ""
         rows.append(row)
     write("data/tract_summary.csv", rows)
 

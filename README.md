@@ -66,3 +66,5 @@ The FY2026 report lists capacity Areas 1, 2, 3, 5, 6, 8 and 12 as having a proje
 - House addresses and manhole IDs are removed from private-property, stoppage and odor records, and their locations rounded to about 100 metres.
 - `build_city.py` writes `data/tract_summary.csv`, `data/neighborhood_summary.csv` and `docs/city.html`.
 - These are operational layers. We found no published documentation of their definitions, and record-keeping may have changed over 26 years, so do not read long-run changes as trends without checking.
+
+`pipes.csv.gz` holds 143,272 public gravity sewer mains with install date, material, diameter, rehabilitation and census tract. `data/tract_summary.csv` adds pipe miles, the share of dated pipe installed before 1970, and overflows per 10 miles. Install dates are missing for about 15% of pipes, and lengths are taken to be in feet.

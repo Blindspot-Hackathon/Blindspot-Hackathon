@@ -4,7 +4,7 @@ Source: Houston Public Works public map server (geohwp.houstontx.gov). Writes gz
 to data/city/. Free-text notes, comments and parcel IDs are deliberately not requested.
 """
 import csv, gzip, io, json, os, sys, time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import requests
 
 BASE = "https://geohwp.houstontx.gov/arcgis/rest/services"
@@ -28,6 +28,30 @@ TABLES = {
     "tracts": "03_BaseData_External/Census/MapServer/2",
     "blockgroup_ej": "03_BaseData_External/Census/MapServer/11",
 }
+
+PIPES = "01_BaseData_Infrastructure/Sewer_Network/MapServer/11"
+PIPE_FIELDS = ["UFID", "INSTALLED", "MATERIAL", "PIPE_DIAM", "REHAB_MAT", "REHABBED", "LIFECYSTAT",
+               "Shape.STLength()", "TRACTGEOID", "LS_NAME", "LONGITUDE", "LATITUDE"]
+
+def fetch_pipes():
+    rows, last = [], -1
+    expected = get(f"{BASE}/{PIPES}/query", where="1=1", returnCountOnly="true")["count"]
+    while True:
+        got = get(f"{BASE}/{PIPES}/query", where=f"OBJECTID>{last}", outFields=",".join(["OBJECTID"] + PIPE_FIELDS),
+                  orderByFields="OBJECTID", returnGeometry="false", resultRecordCount=2000)["features"]
+        if not got:
+            break
+        for f in got:
+            a = f["attributes"]
+            v = a.get("INSTALLED")
+            if isinstance(v, (int, float)) and abs(v) > 1e10:
+                a["INSTALLED"] = (datetime(1970, 1, 1) + timedelta(milliseconds=v)).date().isoformat()
+            rows.append(a)
+        last = rows[-1]["OBJECTID"]
+    if len(rows) != expected:
+        sys.exit(f"pipes: got {len(rows)}, server reports {expected}")
+    save("pipes", PIPE_FIELDS, rows)
+    print("pipes", len(rows))
 
 def get(url, **params):
     for attempt in range(4):
@@ -85,6 +109,7 @@ def fetch(name, layer, fields):
 
 def main():
     os.makedirs("data/city", exist_ok=True)
+    fetch_pipes()
     for name, (layer, fields) in LAYERS.items():
         fetch(name, layer, fields)
     for name, path in BOUNDARIES.items():
