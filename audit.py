@@ -1,5 +1,5 @@
 """Share of overflows with no calculated volume, and top locations by gallons vs count."""
-import csv
+import csv, re
 from collections import defaultdict
 
 rows = [r for r in csv.DictReader(open("data/overflows.csv", encoding="utf-8")) if r["gallons"] != ""]
@@ -11,7 +11,7 @@ def write(name, header, data):
         w.writerow(header)
         w.writerows(data)
 
-for key, fn in (("month", lambda r: r["date"][:7]), ("cause", lambda r: r["cause"].upper())):
+for key, fn in (("month", lambda r: r["date"][:7]), ("cause", lambda r: " ".join(re.sub(r"[\u2010-\u2015-]", "-", r["cause"]).upper().split()))):
     g = defaultdict(list)
     for r in unique:
         g[fn(r)].append(int(r["zero_flag"]))
