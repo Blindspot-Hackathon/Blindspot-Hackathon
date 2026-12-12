@@ -1,5 +1,5 @@
 """Download every monthly SSO report linked from the city's consent decree page."""
-import re, sys, time
+import csv, re, sys, time
 from pathlib import Path
 from urllib.parse import urljoin, unquote
 import requests
@@ -8,6 +8,10 @@ from bs4 import BeautifulSoup
 PAGE = "https://www.houstonpublicworks.org/wastewater-cd"
 OUT = Path("data/raw")
 HEADERS = {"User-Agent": "Mozilla/5.0 (student research project)"}
+
+def file_name(url):
+    name = unquote(url.rstrip("/").split("/")[-1])
+    return name if name.lower().endswith(".pdf") else name + ".pdf"
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
@@ -20,11 +24,14 @@ def main():
         if re.search(r"monthly[ _-]*sso", label, re.I):
             links[url] = a.get_text(" ", strip=True)
     print(f"{len(links)} report links found (the plan expects 67)")
+    Path("data").mkdir(exist_ok=True)
+    with open("data/sources.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["source_file", "url"])
+        w.writerows((file_name(u), u) for u in links)
     failed = []
     for url, text in links.items():
-        name = unquote(url.rstrip("/").split("/")[-1])
-        if not name.lower().endswith(".pdf"):
-            name += ".pdf"
+        name = file_name(url)
         dest = OUT / name
         if dest.exists():
             continue
