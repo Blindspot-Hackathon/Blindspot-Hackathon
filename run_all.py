@@ -1,0 +1,10 @@
+"""Run the whole pipeline. Use --offline to rebuild results from the CSVs already in data/."""
+import subprocess, sys
+
+ONLINE = [["scrape.py"], ["parse.py", "data/raw"], ["geocode.py"], ["geocode_retry.py"], ["rainfall.py"], ["boundaries.py"]]
+OFFLINE = [["audit.py"], ["analyze.py"], ["placebo.py"], ["build_site.py"]]
+
+steps = OFFLINE if "--offline" in sys.argv else ONLINE + OFFLINE
+for step in steps:
+    print("==", *step, flush=True)
+    subprocess.run([sys.executable, *step], check=True)
