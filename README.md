@@ -37,6 +37,10 @@ Only LS-06 stands out in both the 12-month and longer windows. LS-20 is borderli
 
 **This is not a test of the station work.** None of the LS-06 overflows in either window was attributed to a pump, lift station or power problem. Across all 7,810 overflows, 239 name a station, pump or power problem (including treatment plants). The listed completion dates are unconfirmed. LS-05, LS-08, CP-09 and CP-10 are not compared because their stations were not found on the city map.
 
+## Capacity areas still waiting
+
+The FY2026 report lists capacity Areas 1, 2, 3, 5, 6, 8 and 12 as having a project in design, with no approved deadline; the city says it submitted the plan on March 31, 2023 and is discussing it with EPA. `areas.py` counts 92 overflows inside the outlines of those areas (no outline for Area 6), 80 attributed to wet weather (`data/areas.csv`).
+
 ## Where it may happen again
 
 `repeat.py` ranks addresses by past overflows, weighting recent ones more. The weighting was chosen on the year to October 2025 and tested on the following year, which played no part in the choice. 32 of the top 100 addresses had another overflow, against 5% of all 4,770 known addresses (`data/repeat_test.csv`). Plain counting of all past overflows scored 26. Addresses are matched as written, so one place spelled two ways counts twice.

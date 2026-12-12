@@ -48,3 +48,9 @@ data/ledger_rows.csv holds every table row the ledger was built from. data/annua
 
 - hits_in_top: addresses in the top 100 with another overflow in the test year. base_rate: the same share across all known addresses.
 - watchlist: the current top 100, with total and last-12-month counts.
+
+## data/areas.csv and data/cd_areas.geojson
+
+- Area outlines from the city Consent Decree Areas map layer.
+- overflows, wet_weather: overflows whose geocoded address falls inside, all and those with a wet weather cause.
+- status_fy2026: copied by hand from pages 24 and 25 of the FY2026 annual report.

@@ -137,6 +137,8 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <h2>How the comparison was tested</h2>
 <p>For each project we drew 5,000 random groups of other stations with a similar number of overflows beforehand and compared their change over the same dates. Several projects were tested, so one unusual result could arise by chance. This does not show cause.</p>
 <h2>Addresses with the most reported overflows</h2>@TOP@
+<h2>Capacity areas still waiting</h2>
+@AREAS@
 <h2>Where it may happen again</h2>
 @WATCH@
 <h2>Data, sources and limits</h2>
@@ -155,6 +157,7 @@ const color=n=>n>100?"#67000d":n>50?"#cb181d":n>20?"#fb6a4a":n>5?"#fcae91":"#fee
 L.geoJSON(GEO,{style:f=>({fillColor:color(f.properties.n),fillOpacity:.65,color:f.properties.project?"#0645ad":"#777",weight:f.properties.project?3:.5}),
 onEachFeature:(f,l)=>{const p=f.properties;l.bindPopup(`<b>${esc(p.name)}</b>${p.project?" ("+esc(p.project)+")":""}<br>${p.n} overflows, ${p.zero} with no calculated volume<br><br>Latest:<br>`+
 p.recent.map(([d,a,g,file,pg])=>`${esc(d)} ${esc(a)}, ${Number(g)?esc(Number(g))+" gal":"not calculated"} (<a target="_blank" href="${esc(URLS[file]?URLS[file]+"#page="+pg:CITY)}">report p.${esc(pg)}</a>)`).join("<br>"),{maxWidth:420})}}).addTo(map);
+L.geoJSON(@CDGEO@,{style:{color:"#e66100",weight:3,fill:false},interactive:false}).addTo(map);
 const ADDR=@ADDR@;
 document.getElementById("q").addEventListener("input",e=>{const q=e.target.value.trim().toUpperCase(),out=document.getElementById("hits");
 if(q.length<3){out.textContent="";return}
@@ -225,7 +228,20 @@ watch_html = (f"<p>We ranked addresses using only overflows before November 2025
             [(w["rank"], w["address"], w["overflows_all"], w["overflows_last_12_months"], w["latest"]) for w in read("data/watchlist.csv")[:25]])
     + f"<p><a href='{REPO}/blob/main/data/watchlist.csv'>Download the top 100</a></p>")
 
+areas = read("data/areas.csv")
+waiting = [a for a in areas if a["status_fy2026"].startswith("Project in design")]
+annual_url = annual["005-cd_annual_report_fy2026.pdf"]
+areas_html = (f"<p>The city's FY2026 annual report lists these areas as having a project in design, with no approved deadline "
+    f"(<a href='{annual_url}#page=24'>report p.24</a>). It says the plan was submitted on March 31, 2023 and is being discussed with EPA. "
+    f"Inside their outlines we count <b>{sum(int(a['overflows']) for a in waiting)} overflows, "
+    f"{sum(int(a['wet_weather']) for a in waiting)} of them attributed to wet weather</b>. Outlined in orange on the map. "
+    "Overflows are placed by street address, so ones near an edge may be missed. Area 6 has no outline on the city layer.</p>"
+    + table(["Area", "Status in FY2026 report", "Overflows since April 2021", "Wet weather", "Last 12 months"],
+            [(a["area"], a["status_fy2026"], a["overflows"], a["wet_weather"], a["overflows_last_12_months"]) for a in areas]))
+area_geo = json.load(open("data/cd_areas.geojson"))
+
 for key, value in {
+    "@AREAS@": areas_html, "@CDGEO@": js(area_geo),
     "@WATCH@": watch_html,
     "@LEDGER@": ledger_summary,
     "@TOTAL@": f"{total:,}", "@ZPCT@": f"{zero / total:.1%}",
