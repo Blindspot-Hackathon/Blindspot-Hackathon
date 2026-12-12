@@ -1,0 +1,45 @@
+"""Download every monthly SSO report linked from the city's consent decree page."""
+import re, sys, time
+from pathlib import Path
+from urllib.parse import urljoin, unquote
+import requests
+from bs4 import BeautifulSoup
+
+PAGE = "https://www.houstonpublicworks.org/wastewater-cd"
+OUT = Path("data/raw")
+HEADERS = {"User-Agent": "Mozilla/5.0 (student research project)"}
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    r = requests.get(PAGE, headers=HEADERS, timeout=60)
+    r.raise_for_status()
+    links = {}
+    for a in BeautifulSoup(r.text, "html.parser").find_all("a", href=True):
+        url = urljoin(r.url, a["href"])
+        label = a.get_text(" ", strip=True) + " " + unquote(url)
+        if re.search(r"monthly[ _-]*sso", label, re.I):
+            links[url] = a.get_text(" ", strip=True)
+    print(f"{len(links)} report links found (the plan expects 67)")
+    failed = []
+    for url, text in links.items():
+        name = unquote(url.rstrip("/").split("/")[-1])
+        if not name.lower().endswith(".pdf"):
+            name += ".pdf"
+        dest = OUT / name
+        if dest.exists():
+            continue
+        try:
+            res = requests.get(url, headers=HEADERS, timeout=120)
+            res.raise_for_status()
+            if not res.content.startswith(b"%PDF"):
+                raise ValueError("response is not a PDF")
+            dest.write_bytes(res.content)
+            print("ok ", name)
+        except Exception as e:
+            failed.append((text, url, str(e)))
+        time.sleep(0.5)
+    for f in failed:
+        print("FAILED", *f, file=sys.stderr)
+
+if __name__ == "__main__":
+    main()
