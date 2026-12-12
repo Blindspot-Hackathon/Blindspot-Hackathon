@@ -6,9 +6,10 @@
     python audit.py                  # zero-volume audit and rankings
     python geocode.py                # data/locations.csv
     python rainfall.py               # data/rainfall.csv
+    python boundaries.py             # data/boundaries.geojson
     python analyze.py                # data/joined.csv and data/before_after.csv
 
-`analyze.py` also needs `data/boundaries.geojson` (lift station polygons, not yet located) and
+`analyze.py` also needs `data/boundaries.geojson` (city Lift Station Boundaries layer) and
 `ls_name` filled in for each row of `projects.csv`.
 
 Source: Houston Public Works monthly SSO reports.
