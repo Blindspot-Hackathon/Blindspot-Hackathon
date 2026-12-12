@@ -26,6 +26,16 @@ rows = read("data/joined.csv")
 urls = {r["source_file"]: r["url"] for r in read("data/sources.csv")} if os.path.exists("data/sources.csv") else {}
 projects = read("projects.csv")
 ba = read("data/before_after.csv")
+placebo = read("data/placebo.csv")
+
+def check(pid):
+    r = [x for x in placebo if x["project_id"] == pid][-1]
+    share = float(r["share_of_random_groups_as_extreme"])
+    word = "rose" if int(r["after"]) >= int(r["before"]) else "fell"
+    verdict = "This change is unusual." if share < 0.05 else "This change could easily be ordinary variation."
+    often = "Fewer than 1 in 1,000" if share < 0.001 else f"{share:.0%}"
+    return (f"<p><b>{verdict}</b> {often} of random groups of other stations {word} at least this much. "
+            f"Counting only overflows with a calculated volume: {r['before_with_volume']} before, {r['after_with_volume']} after.</p>")
 
 by_area = defaultdict(list)
 for r in rows:
@@ -68,7 +78,7 @@ for p in projects:
     cards.append(head + f"<p>Stations: {escape(p['ls_names'].replace(';', '; '))}.{note}</p>"
         f"<p class='big'>Overflows in these areas: <b>{add('before', 'overflows_in_area')} before, "
         f"{add('after', 'overflows_in_area')} after</b>. All other areas: {add('before', 'overflows_elsewhere')} before, "
-        f"{add('after', 'overflows_elsewhere')} after.</p>"
+        f"{add('after', 'overflows_elsewhere')} after.</p>" + check(p["project_id"]) +
         f"<p>Each window is {mine[0]['months']} months. A wet day had at least 0.5 inches over it and the two days before.</p>"
         + table(["Period", "Days", "Count of days", "In these areas", "Elsewhere"],
                 [(b["period"], b["day_type"], b["days"], b["overflows_in_area"], b["overflows_elsewhere"]) for b in mine]))
@@ -81,6 +91,7 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 .big{font-size:18px}.stat{font-size:40px;font-weight:700}@media print{#map{display:none}}</style></head><body>
 <h1>Houston sewage overflows: did the fixes follow through?</h1>
 <p>Every overflow in the city's monthly consent decree reports, April 2021 to October 2026.</p>
+<p class="big">The clearest finding: overflows around the three matched LS-06 stations rose after the city reported the project complete, while other areas fell. <a href="#LS-06">See LS-06</a>.</p>
 <p><span class="stat">@TOTAL@</span> overflows. <span class="stat">@ZPCT@</span> have no calculated volume.</p>
 <p>The city reports 0 gallons when it saw evidence of an overflow but none was active, so volume could not be calculated. A 0 is not a measurement of zero.</p>
 @YEARS@
@@ -88,6 +99,8 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <h2>Completed projects, before and after</h2>
 <p><b>A change after a project does not show that the project caused it.</b> Other work, weather and reporting practice may differ between windows.</p>
 @CARDS@
+<h2>How the comparison was tested</h2>
+<p>For each project we drew 5,000 random groups of other stations with a similar number of overflows beforehand and compared their change over the same dates. Three projects were tested. This does not show cause.</p>
 <h2>Addresses with the most reported overflows</h2>@TOP@
 <h2>Data, sources and limits</h2>
 <ul><li><a href="@REPO@/blob/main/data/overflows.csv">Download the dataset</a>. Each row names its source PDF and page.</li>

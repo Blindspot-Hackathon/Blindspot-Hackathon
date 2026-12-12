@@ -23,3 +23,5 @@
 - `zero_by_month.csv`, `zero_by_cause.csv`, `zero_by_permit.csv`, `zero_by_service_area.csv`: share with no calculated volume.
 - `rankings.csv`: top addresses by count and by gallons.
 - `before_after.csv`: counts around each completed project.
+- `placebo.csv`: random-group test for each project's before and after change.
+- `sources.csv`: URL of each monthly report.
