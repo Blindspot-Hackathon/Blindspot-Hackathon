@@ -43,3 +43,8 @@ data/ledger_rows.csv holds every table row the ledger was built from. data/annua
 - stations_on_map, stations_not_found: how many of the project's stations were matched to the city map.
 - overflows_since_april_2021, overflows_last_12_months: overflows inside those service areas.
 - station_or_power, blockage, pipe_failure, wet_weather, other: the last 12 months split by the reported cause. An overflow counts as station or power if the cause or structure names a pump, lift, power, mechanical or electrical problem.
+
+## data/repeat_test.csv and data/watchlist.csv
+
+- hits_in_top: addresses in the top 100 with another overflow in the test year. base_rate: the same share across all known addresses.
+- watchlist: the current top 100, with total and last-12-month counts.

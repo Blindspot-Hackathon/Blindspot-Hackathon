@@ -137,6 +137,8 @@ page = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <h2>How the comparison was tested</h2>
 <p>For each project we drew 5,000 random groups of other stations with a similar number of overflows beforehand and compared their change over the same dates. Several projects were tested, so one unusual result could arise by chance. This does not show cause.</p>
 <h2>Addresses with the most reported overflows</h2>@TOP@
+<h2>Where it may happen again</h2>
+@WATCH@
 <h2>Data, sources and limits</h2>
 <ul><li><a href="@REPO@/blob/main/data/overflows.csv">Download the dataset</a>. Each row names its source PDF and page.</li>
 <li>Source: <a href="@CITY@">Houston Public Works monthly SSO reports and annual report</a>; city Lift Station Boundaries map; US Census geocoder; NOAA daily rainfall.</li>
@@ -214,7 +216,17 @@ ledger_page = (f"<title>Promise ledger</title>{{STYLE}}<p><a href='index.html'>B
     "<table><tr><th>Project</th><th>Status</th><th>Date history</th><th>Months after deadline</th><th>Overflows in the service areas, last 12 months</th><th>Sources</th></tr>"
     + "".join(body_rows) + "</table>")
 
+test = read("data/repeat_test.csv")[-1]
+watch_html = (f"<p>We ranked addresses using only overflows before November 2025, giving recent ones more weight. "
+    f"Of the top {test['top']}, <b>{test['hits_in_top']} had another overflow</b> in the next 12 months, against "
+    f"{float(test['base_rate']):.0%} of all {int(test['addresses_known']):,} known addresses. Most of the top 100 did not, "
+    "so treat this as a list of places to inspect, not a forecast.</p><p>The 25 highest-ranked addresses today:</p>"
+    + table(["Rank", "Address", "All reported overflows", "Last 12 months", "Latest"],
+            [(w["rank"], w["address"], w["overflows_all"], w["overflows_last_12_months"], w["latest"]) for w in read("data/watchlist.csv")[:25]])
+    + f"<p><a href='{REPO}/blob/main/data/watchlist.csv'>Download the top 100</a></p>")
+
 for key, value in {
+    "@WATCH@": watch_html,
     "@LEDGER@": ledger_summary,
     "@TOTAL@": f"{total:,}", "@ZPCT@": f"{zero / total:.1%}",
     "@YEARS@": table(["Year (2021 from April, 2026 to October)", "Overflows", "Volume not calculated", "Share"], year_rows),

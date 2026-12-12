@@ -36,3 +36,7 @@ Seven are listed as completed after the deadline first shown for them, allowing 
 Only LS-06 stands out in both the 12-month and longer windows. LS-20 is borderline: its 12-month share was 25%, and six projects were tested. Nothing here shows cause.
 
 **This is not a test of the station work.** None of the LS-06 overflows in either window was attributed to a pump, lift station or power problem. Across all 7,810 overflows, 239 name a station, pump or power problem (including treatment plants). The listed completion dates are unconfirmed. LS-05, LS-08, CP-09 and CP-10 are not compared because their stations were not found on the city map.
+
+## Where it may happen again
+
+`repeat.py` ranks addresses by past overflows, weighting recent ones more. The weighting was chosen on the year to October 2025 and tested on the following year, which played no part in the choice. 32 of the top 100 addresses had another overflow, against 5% of all 4,770 known addresses (`data/repeat_test.csv`). Plain counting of all past overflows scored 26. Addresses are matched as written, so one place spelled two ways counts twice.
