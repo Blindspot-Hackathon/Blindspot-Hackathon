@@ -27,6 +27,8 @@ reports = pd.read_csv("data/overflows.csv").merge(pd.read_csv("data/locations.cs
 reports["d"] = pd.to_datetime(reports.date)
 reports["key"] = reports.address.str.upper().str.split().str.join(" ")
 council_shapes = json.load(open("data/water/council_districts.geojson"))["features"]
+# the same official boundaries as the private-line page, not the city layer's older COUNCIL field
+window["district"] = [district_of(x, y, council_shapes) if pd.notna(y) else None for x, y in zip(window.LONGITUDE, window.LATITUDE)]
 reports["district"] = [district_of(r.lon, r.lat, council_shapes) if pd.notna(r.lat) else None for r in reports.itertuples()]
 
 
@@ -75,7 +77,7 @@ def centre(feature):
 
 districts = {}
 for letter in "ABCDEFGHIJK":
-    g = window[window.COUNCIL == letter]
+    g = window[window.district == letter]
     mine = reports[reports.district == letter]
     by_address = mine.groupby("key").agg(n=("d", "size"), latest=("d", "max"))
     repeats = by_address[by_address.n >= 3].sort_values(["n", "latest"], ascending=False).head(15)

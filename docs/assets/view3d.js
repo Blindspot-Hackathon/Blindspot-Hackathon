@@ -8,6 +8,7 @@
   const CESIUM = "https://cdn.jsdelivr.net/npm/cesium@1.147.0/Build/Cesium/";
   const BASEMAP = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}";
   let loading = null;
+  const es = new URLSearchParams(location.search).get("lang") === "es";
 
   function loadCesium() {
     if (window.Cesium) return Promise.resolve(window.Cesium);
@@ -40,8 +41,8 @@
     box.setAttribute("role", "region");
     box.setAttribute("aria-label", title);
     box.innerHTML = `<div class="htx3d-bar"><span class="htx3d-cap"></span>
-      <span class="htx3d-tools"><button type="button" class="htx3d-tilt" aria-pressed="false">Top down</button><button type="button" class="htx3d-close btn btn-sm">Back to 2D</button></span></div>
-      <div class="htx3d-stage"><p class="htx3d-msg" role="status">Loading the 3D view</p></div>`;
+      <span class="htx3d-tools"><button type="button" class="htx3d-tilt" aria-pressed="false">${es ? "Desde arriba" : "Top down"}</button><button type="button" class="htx3d-close btn btn-sm">${es ? "Volver a 2D" : "Back to 2D"}</button></span></div>
+      <div class="htx3d-stage"><p class="htx3d-msg" role="status">${es ? "Cargando la vista 3D" : "Loading the 3D view"}</p></div>`;
     box.querySelector(".htx3d-cap").textContent = caption || title;
     L.DomEvent.disableClickPropagation(box);
     L.DomEvent.disableScrollPropagation(box);
@@ -210,7 +211,7 @@
     box.querySelector(".htx3d-tilt").addEventListener("click", (e) => {
       viewer.camera.cancelFlight();
       tilted = !tilted; (tilted ? tiltedView : topView)(1.2);
-      e.target.textContent = tilted ? "Top down" : "Tilted";
+      e.target.textContent = tilted ? (es ? "Desde arriba" : "Top down") : (es ? "Inclinada" : "Tilted");
       e.target.setAttribute("aria-pressed", String(!tilted));
     });
     viewer.scene.requestRender();
@@ -223,7 +224,7 @@
       onAdd() {
         const b = L.DomUtil.create("button", "htx3d-btn");
         b.type = "button";
-        b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>View in 3D';
+        b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>' + (es ? "Ver en 3D" : "View in 3D");
         L.DomEvent.disableClickPropagation(b);
         L.DomEvent.on(b, "click", (e) => { L.DomEvent.stop(e); open(map, typeof o === "function" ? o() : o, b, typeof o === "function" ? o : null); });
         return b;

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sitenav import LINKS
 
-REPO = "https://github.com/miheerparasnis-max/Blindspot-Hackathon"
+REPO = "https://github.com/Blindspot-Hackathon/Blindspot-Hackathon"
 FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' "
            "fill='%230d2a52'/%3E%3Cpath d='M16 6c4 6 7 10 7 13.5a7 7 0 0 1-14 0C9 16 12 12 16 6z' fill='%231b8fd2'/%3E%3C/svg%3E")
 HEAD = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'

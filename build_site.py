@@ -657,7 +657,7 @@ for p in ledger:
     e = evidence.get(pid)
     last12 = e["overflows_last_12_months"] if e and e["overflows_last_12_months"] != "" else "not mapped"
     after = p["months_after_deadline"]
-    after = f"<span class='chip bad'>+{after} months</span>" if after not in ("", "0") else ("0" if after == "0" else "<small>none listed</small>")
+    after = f"<span class='chip bad'>+{after} month{'' if after == '1' else 's'}</span>" if after not in ("", "0") else ("0" if after == "0" else "<small>none listed</small>")
     src = annual.get(p["latest_source_file"])
     src = f"<a class='src' href='{escape(src)}#page={p['latest_page']}'>p.{p['latest_page']}</a>" if src else ""
     ls_rows.append(f"<tr><td><b>{pid}</b><br><small>{escape(project_name(p))}</small></td><td>{status_chip(p['status'])}</td>"
@@ -867,7 +867,7 @@ methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}<p class='e
         f"Report totals: our row count matches the total stated in {len(urls) - len(total_problems)} of {len(urls)} monthly reports.",
         f"Spot check: {spot_ok} of {len(spot)} randomly chosen rows matched the text of their PDF page (<code>data/spot_check.csv</code>).",
         f"Ledger: all {n_ledger_rows} rows matched the text of their cited annual report page.",
-        "Written numbers: <code>check_numbers.py</code> recomputes every number written by hand in the README and demo script and fails if any differ.",
+        "Written numbers: <code>check_numbers.py</code> recomputes every number written by hand in the technical notes, importance case and demo script and fails if any differ.",
     ]) +
 
     ("<h2>Cross-check with earlier work</h2>"

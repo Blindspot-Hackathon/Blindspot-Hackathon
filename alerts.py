@@ -25,6 +25,11 @@ def in_ring(x, y, ring):
     return inside
 
 
+def clean_name(name):
+    """Project names are split across PDF cell lines."""
+    return " ".join(name.replace(" | ", " ").replace("D iversion", "Diversion").replace("d iversion", "diversion").split())
+
+
 def district_of(lon, lat, features):
     for f in features:
         g = f["geometry"]
@@ -66,14 +71,14 @@ def promise_flags():
     for r in pd.read_csv("data/ledger.csv").itertuples():
         late = pd.notna(r.months_after_deadline) and r.months_after_deadline > 0
         if r.status == "Complete" and late:
-            title = (f"{r.project_id} {r.name}: listed complete {int(r.months_after_deadline)} month{'' if r.months_after_deadline == 1 else 's'} after "
+            title = (f"{r.project_id} {clean_name(r.name)}: listed complete {int(r.months_after_deadline)} month{'' if r.months_after_deadline == 1 else 's'} after "
                      f"its first listed deadline, allowing for extensions we found. Ask what explains the gap.")
         elif r.status == "In Progress" and str(r.latest_listed_date)[:4].isdigit() \
                 and int(str(r.latest_listed_date)[:4]) <= REPORT_AS_OF.year:
             year = int(str(r.latest_listed_date)[:4])
             ask = f"Ask whether it will finish by December 31, {year}." if year == REPORT_AS_OF.year \
                 else "Ask for the current date."
-            title = (f"{r.project_id} {r.name}: listed for {year} and in progress at "
+            title = (f"{r.project_id} {clean_name(r.name)}: listed for {year} and in progress at "
                      f"{REPORT_AS_OF:%B %d, %Y}. {ask}")
         else:
             continue
