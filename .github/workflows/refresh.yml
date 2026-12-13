@@ -19,12 +19,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: pip install requests beautifulsoup4 pdfplumber pandas
+      - run: pip install -r requirements.txt
       - run: python refresh.py
       - run: node --test tests/engine.test.mjs
       - name: Publish if anything changed
         run: |
-          git add data/overflows.csv data/locations.csv data/sources.csv data/validation.csv docs/act_data.json docs/feeds
+          git add data/overflows.csv data/locations.csv data/sources.csv data/validation.csv data/city docs/act_data.json docs/feeds
           if git diff --cached --quiet; then echo "No new records."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

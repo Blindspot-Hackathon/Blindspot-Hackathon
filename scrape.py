@@ -24,6 +24,8 @@ def main():
         if re.search(r"monthly[ _-]*sso", label, re.I):
             links[url] = a.get_text(" ", strip=True)
     print(f"{len(links)} report links found (the plan expects 67)")
+    if not links:
+        sys.exit("No report links found. The city page may have changed or be down. Leaving sources.csv as it was.")
     Path("data").mkdir(exist_ok=True)
     with open("data/sources.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -40,13 +42,17 @@ def main():
             res.raise_for_status()
             if not res.content.startswith(b"%PDF"):
                 raise ValueError("response is not a PDF")
-            dest.write_bytes(res.content)
+            tmp = dest.with_suffix(".part")      # write whole file, then rename, so a cut-off download is never kept
+            tmp.write_bytes(res.content)
+            tmp.replace(dest)
             print("ok ", name)
         except Exception as e:
             failed.append((text, url, str(e)))
         time.sleep(0.5)
     for f in failed:
         print("FAILED", *f, file=sys.stderr)
+    if failed:
+        sys.exit(f"{len(failed)} report(s) failed to download. Stopping so a partial set is not published.")
 
 if __name__ == "__main__":
     main()

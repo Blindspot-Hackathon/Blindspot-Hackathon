@@ -4,6 +4,7 @@ import csv, json, os, re
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from html import escape
+from tipattr import ta, month_en, month_es
 from math import log10
 
 import repeat as repeat_mod
@@ -26,7 +27,7 @@ def simplify(ring, tol=0.0002):
     return [[round(p[0], 5), round(p[1], 5)] for p in out]
 
 def table(head, rows):
-    h = "".join(f"<th>{escape(str(c))}</th>" for c in head)
+    h = "".join(f"<th scope='col'>{escape(str(c))}</th>" for c in head)
     b = "".join("<tr>" + "".join(f"<td>{escape(str(c))}</td>" for c in r) + "</tr>" for r in rows)
     return f"<div class='table-scroll'><table><tr>{h}</tr>{b}</table></div>"
 
@@ -371,8 +372,7 @@ def slip_svg(items):
         for j, (fy, d, dd) in enumerate(ps):
             last = j == len(ps) - 1
             fill = "#0d2a52" if last else ("#fff" if j == 0 else "#e8a297")
-            s.append(f"<circle cx='{x(dd):.1f}' cy='{cy}' r='{7 if last or j == 0 else 5}' fill='{fill}' stroke='#0d2a52' stroke-width='2'>"
-                     f"<title>{fy} report: {d}{' (listed complete)' if last else ''}</title></circle>")
+            s.append(f"<circle cx='{x(dd):.1f}' cy='{cy}' r='{7 if last or j == 0 else 5}' fill='{fill}' stroke='#0d2a52' stroke-width='2'{ta(f"{p['project_id']}, {fy} report: {d}" + (" (listed complete)" if last else ""), f"{p['project_id']}, informe {fy}: {d}" + (" (listado como terminado)" if last else ""))}></circle>")
         s.append(f"<text x='{W - RW + 12}' y='{cy + 4}' font-size='13' fill='#c63a2b' font-weight='600'>+{p['months_after_deadline']} month{'' if p['months_after_deadline'] == '1' else 's'}</text></g>")
     s.append("</svg>")
     key = ("<p class='sub' style='font-size:13px'>Open circle: first deadline shown. Pink: a later report's date. "
@@ -398,10 +398,14 @@ def slope_svg(rank, n=15):
     for i, r in enumerate(top_):
         g = int(r["rank_by_gallons"])
         col = "#c63a2b" if g > 100 else "#0d2a52"
-        s.append(f"<g class='row'><title>{escape(r['address'])}: {r['count']} overflows, {float(r['gallons']):,.0f} gallons recorded. "
-                 f"#{r['rank_by_count']} by count, #{g:,} by gallons</title>"
+        addr, cnt, gal = r["address"].title(), r["count"], f"{float(r['gallons']):,.0f}"
+        by_count = r["rank_by_count"]
+        tip = ta(f"{addr}: {cnt} overflows, {gal} gallons recorded. #{by_count} by number of overflows, #{g:,} by gallons.",
+                 f"{addr}: {cnt} desbordamientos, {gal} galones registrados. N.º {by_count} por número de desbordamientos, n.º {g:,} por galones.")
+        s.append(f"<g class='row'{tip}>"
                  f"<text x='{xl - 12}' y='{yl(i) + 4:.1f}' font-size='13' text-anchor='end'>#{r['rank_by_count']} {escape(r['address'].title())} "
                  f"<tspan fill='#5f6e83'>({r['count']})</tspan></text>"
+                 f"<line x1='{xl}' x2='{xr}' y1='{yl(i):.1f}' y2='{yr(g):.1f}' stroke='transparent' stroke-width='16'/>"
                  f"<line x1='{xl}' x2='{xr}' y1='{yl(i):.1f}' y2='{yr(g):.1f}' stroke='{col}' stroke-width='2'/>"
                  f"<circle cx='{xl}' cy='{yl(i):.1f}' r='4' fill='#0d2a52'/><circle cx='{xr}' cy='{yr(g):.1f}' r='4' fill='{col}'/>"
                  f"<text x='{xr + 60}' y='{yr(g) + 4:.1f}' font-size='12' fill='{col}' font-weight='600'>#{g:,}</text></g>")
@@ -596,7 +600,7 @@ top_wait = max(int(a["overflows"]) for a in waiting)
 waiting_html = ("<p><span class='chip wait'>Project in design, no approved deadline</span></p>"
     "<p class='sub' style='font-size:14px'>Overflows since April 2021 inside each capacity area the FY2026 annual report lists this way.</p>"
     "<ul class='waitlist'>" + "".join(
-        f"<li><b>Area {escape(a['area'])}</b><span class='bt' title='{a['overflows_last_12_months']} in the last 12 months'>"
+        f"<li><b>Area {escape(a['area'])}</b><span class='bt'{ta(f"Area {a['area']}: {a['overflows']} overflows since April 2021, {a['overflows_last_12_months']} in the last 12 months", f"Área {a['area']}: {a['overflows']} desbordamientos desde abril de 2021, {a['overflows_last_12_months']} en los últimos 12 meses")}>"
         f"<i style='width:{100 * int(a['overflows']) / top_wait:.0f}%'></i></span><span class='n'>{a['overflows']}</span></li>"
         for a in sorted(waiting, key=lambda a: -int(a["overflows"])))
     + f"</ul><p class='fine'>The report says the plan was submitted on March 31, 2023 and is being discussed with EPA. "
@@ -699,8 +703,8 @@ def chart(events, done):
     counts = Counter(e["date"][:7] for e in events)
     top_n, w = max(counts.values()), 800 / len(MONTHS)
     bars = "".join(f"<rect x='{i * w:.1f}' y='{150 - counts[m] * 140 / top_n:.1f}' width='{w - 2:.1f}' "
-                   f"height='{counts[m] * 140 / top_n:.1f}' rx='1' fill='{'#c63a2b' if m > done[:7] else '#9fb0c4'}'>"
-                   f"<title>{m}: {counts[m]}</title></rect>" for i, m in enumerate(MONTHS))
+                   f"height='{counts[m] * 140 / top_n:.1f}' rx='1' fill='{'#c63a2b' if m > done[:7] else '#9fb0c4'}'{ta(f"{month_en(m)}: {counts[m]} overflow{'' if counts[m] == 1 else 's'}" + (" (after the reported completion)" if m > done[:7] else ""), f"{month_es(m)}: {counts[m]} desbordamiento{'' if counts[m] == 1 else 's'}" + (" (después de la fecha de término reportada)" if m > done[:7] else ""))}>"
+                   f"</rect>" for i, m in enumerate(MONTHS))
     x = (MONTHS.index(done[:7]) + 0.5) * w
     years = "".join(f"<text x='{MONTHS.index(f'{y}-01') * w:.1f}' y='168' font-size='12' fill='#5f6e83' font-family='IBM Plex Mono,monospace'>{y}</text>" for y in range(2022, 2027))
     return (f"<svg viewBox='0 0 800 175' role='img' aria-label='Overflows per month'>{bars}{years}"
@@ -798,20 +802,7 @@ not_mapped = [p["project_id"] for p in projects if not p["ls_names"]]
 clinton = {r["year"]: r for r in read("data/clinton_check.csv") if r["radius_km"] == "1.0"} if os.path.exists("data/clinton_check.csv") else {}
 DD = f"{REPO}/blob/main/docs/data_dictionary.md"
 
-methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}<p class='eyebrow'>How this was built</p>"
-    "<h1>Methods and limits</h1>"
-    "<p>How the dataset and every result on this site were built, how we checked them, and what they cannot show. "
-    f"All code and data are public: <a href='{REPO}'>{REPO}</a>. Run <code>python run_all.py</code> to rebuild everything from the city's files.</p>"
-
-    "<h2>Sources</h2>" + ul([
-        f"<a href='{CITY}'>Houston Public Works consent decree page</a>: {len(urls)} monthly overflow reports (April 2021 to October 2026) and "
-        f"{len(annual)} annual reports (FY2021 to FY2026). Links are read from the page, because file names are not consistent.",
-        f"City of Houston GIS: Lift Station Boundaries layer ({n_polygons} service areas) and consent decree capacity area outlines.",
-        "US Census Bureau batch geocoder, for street addresses.",
-        "NOAA daily rainfall at Bush Intercontinental and Hobby airports.",
-    ]) +
-
-    "<h2>Steps</h2>" + ul([
+full_steps = ("<details class='more'><summary>Every technical step, in full</summary>" + ul([
         "<b>Overflows.</b> Each monthly PDF table is read with pdfplumber. Columns are found by position from the start date, so reports with and "
         "without a permit column read the same way. Every row keeps its source file and page.",
         f"<b>Validation.</b> For each report we compare our row count with the total the report states, check that dates fall in the report month, "
@@ -848,48 +839,13 @@ methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}<p class='e
         f"{repeat_mod.END - timedelta(1):%B %Y}, which played no part in the choice.",
         "<b>Capacity areas.</b> Overflows counted inside the city's consent decree capacity area outlines. Status text is copied from pages 24 and 25 "
         "of the FY2026 annual report.",
-    ]) +
-
-    "<h2>How we checked it</h2>" + ul([
-        f"Report totals: our row count matches the total stated in {len(urls) - len(total_problems)} of {len(urls)} monthly reports.",
-        f"Spot check: {spot_ok} of {len(spot)} randomly chosen rows matched the text of their PDF page (<code>data/spot_check.csv</code>).",
-        f"Ledger: all {n_ledger_rows} rows matched the text of their cited annual report page.",
-        "Written numbers: <code>check_numbers.py</code> recomputes every number written by hand in the technical notes, importance case and demo script and fails if any differ.",
-    ]) +
-
-    ("<h2>Cross-check with earlier work</h2>"
-     "<p>The CEA Engineers review for Bayou City Waterkeeper (May 2026) says a lift station improvement off Clinton Drive appears to have addressed "
-     "high-volume overflows near Woodland Park. The park lies in the CLINTON DRIVE #2 service area (LS-18, listed complete in 2021). Our records "
-     "start in April 2021, so there is no before period and we cannot test the claim. Within 1 km of the park, wet-weather overflows of at least "
-     "1,000 calculated gallons numbered "
-     + ", ".join(f"{clinton[y]['high_volume_wet_weather']} in {y}" + (f" ({clinton[y]['months']})" if clinton[y]["months"] != "Jan-Dec" else "")
-                 for y in sorted(clinton))
-     + ". Most overflows there since 2024 have no calculated volume, so these counts are likely too low.</p>" if clinton else "") +
-
-    "<h2>What this cannot show</h2>" + ul([
-        "That a project caused a rise or fall in overflows. Other work, weather and reporting practice can change between windows.",
-        "Whether station work succeeded. Few overflows are blamed on pumps, lift stations or power, so most changes in an area come from causes "
-        "station work may not target.",
-        "How many gallons were spilled when the record says 0.",
-        "Whether the city complied with the consent decree. That is for EPA and the court.",
-        "Health effects, or anything about race or income. For that, see "
-        "<a href='https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/'>Bayou City Waterkeeper's map</a>.",
-        "Completion dates are the dates the annual reports list. We have not confirmed when work finished.",
-        f"{total - placed:,} overflows could not be placed in a service area. They count in city totals but not in any area.",
-    ]) +
-
-    "<h2>What the city does not publish</h2>"
-    "<p>A project-by-project test would be much stronger with these public fields:</p>" + ul([
-        "The service area each project is meant to protect.",
-        "Exact completion dates for every project, not only a year.",
-        "Coordinates for each overflow, not only a street address.",
-        "A measured or estimated volume when an overflow is no longer active.",
-        "The city's own check of whether a completed project reduced overflows.",
-    ]) +
-
-    "<h2>Credit</h2>"
-    "<p>Bayou City Waterkeeper and the CEA Engineers review came first. This work adds a downloadable dataset with source pages and a "
-    f"project-by-project comparison. Field definitions: <a href='{DD}'>data dictionary</a>. Code drafted with Claude (Anthropic).</p></html>")
+    ]) + "</details>")
+import methods_page
+methods = methods_page.build(dict(
+    total=total, zero=zero, placed=placed, with_point=with_point, n_urls=len(urls), n_annual=len(annual),
+    n_total_problems=len(total_problems), spot_n=len(spot), spot_ok=spot_ok, ledger_rows=n_ledger_rows,
+    locations=locations, REPO=REPO, CITY=CITY, DD=DD, tested=tested, clinton=clinton, other_issues=other_issues,
+    went_all=went_all, n_polygons=n_polygons, placebo=placebo, full_steps=full_steps))
 write("docs/methods.html", methods, "methods")
 
 print("methods page written")

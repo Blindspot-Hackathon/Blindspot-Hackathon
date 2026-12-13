@@ -8,6 +8,7 @@ from html import escape
 from pathlib import Path
 
 import pandas as pd
+from places import overflows_with_points
 import qrcode
 
 from alerts import SITE, district_of
@@ -24,7 +25,7 @@ window["public"] = window.SYSTEM == "Public System"
 window["private"] = window.SYSTEM == "Private System"  # a few records say neither
 window["water"] = [flow(x) in (1, 2) for x in window.FLOW_LOC]
 
-reports = pd.read_csv("data/overflows.csv").merge(pd.read_csv("data/locations.csv"), on="address", how="left")
+reports = overflows_with_points()
 reports["d"] = pd.to_datetime(reports.date)
 reports["key"] = reports.address.str.upper().str.split().str.join(" ")
 council_shapes = json.load(open("data/water/council_districts.geojson"))["features"]

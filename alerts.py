@@ -9,6 +9,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 import pandas as pd
+from places import overflows_with_points
 
 OUT = Path("docs/feeds")
 SITE = "https://blindspot-hackathon.vercel.app/"
@@ -49,7 +50,7 @@ def atom(path, title, updated, entries):
 
 
 def overflow_feeds():
-    o = pd.read_csv("data/overflows.csv").merge(pd.read_csv("data/locations.csv"), on="address", how="left")
+    o = overflows_with_points()
     o["d"] = pd.to_datetime(o.date, errors="coerce")
     end = o.d.max()
     o = o[o.d > end - timedelta(days=WINDOW_DAYS)].dropna(subset=["lat", "lon"])

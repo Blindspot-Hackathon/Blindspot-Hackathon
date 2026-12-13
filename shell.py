@@ -14,8 +14,8 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "fill='%230d2a52'/%3E%3Cpath d='M16 6c4 6 7 10 7 13.5a7 7 0 0 1-14 0C9 16 12 12 16 6z' fill='%231b8fd2'/%3E%3C/svg%3E")
 HEAD = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@500&'
-        'family=Public+Sans:wght@400;500;600&display=swap">'
-        f'<link rel="icon" href="{FAVICON}"><link rel="stylesheet" href="assets/htx.css"><script src="assets/view3d.js"></script><script src="assets/lang.js" defer></script>')
+        'family=Public+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">'
+        f'<link rel="icon" type="image/png" href="assets/favicon.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/htx.css"><link rel="stylesheet" href="assets/editorial.css"><script src="assets/view3d.js"></script><script src="assets/lang.js" defer></script><script src="assets/tips.js" defer></script>')
 ARROW = ('<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" '
          'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 LINK_ICON = ('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1'

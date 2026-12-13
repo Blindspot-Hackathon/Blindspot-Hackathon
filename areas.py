@@ -25,6 +25,10 @@ def contains(geometry, x, y):
     polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
     return any(inside(x, y, p[0]) and not any(inside(x, y, h) for h in p[1:]) for p in polygons)
 
+def norm(a):
+    """Same spelling rule geocode.py used to write locations.csv, so raw report addresses find their point."""
+    return " ".join(a.upper().split())
+
 def main():
     path = "data/cd_areas.geojson"
     if not os.path.exists(path):
@@ -39,7 +43,7 @@ def main():
     rows = list(csv.DictReader(open("data/overflows.csv", encoding="utf-8-sig")))
     out = []
     for number, shapes in sorted(areas.items(), key=lambda a: int(a[0])):
-        mine = [r for r in rows if r["address"] in where and any(contains(g, *where[r["address"]]) for g in shapes)]
+        mine = [r for r in rows if norm(r["address"]) in where and any(contains(g, *where[norm(r["address"])]) for g in shapes)]
         recent = [r for r in mine if date.fromisoformat(r["date"]) >= SINCE]
         wet = lambda rs: sum("wet weather" in r["cause"].lower() for r in rs)
         out.append({"area": number, "status_fy2026": STATUS[number], "overflows": len(mine),

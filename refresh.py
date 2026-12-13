@@ -21,5 +21,9 @@ for path, old in before.items():
     print(f"{path}: {old} rows before, {new} now")
     if new < old:
         sys.exit(f"Refusing to publish: {path} lost rows.")
+with open("data/validation.csv", newline="", encoding="utf-8") as f:
+    broken = [r for r in csv.DictReader(f) if r["check"] in ("crash", "no_rows", "no_total", "total_mismatch")]
+if broken:
+    sys.exit("Refusing to publish: a report did not parse cleanly: " + "; ".join(f"{r['source_file']} ({r['check']})" for r in broken[:5]))
 for step in (["build_act.py"], ["alerts.py"]):
     subprocess.run([sys.executable, *step], check=True)

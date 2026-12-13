@@ -169,4 +169,4 @@ async function forecast() {
 forecast().catch(() => { $("forecast").innerHTML = 'The forecast could not be loaded. See <a href="https://www.weather.gov/hgx/" target="_blank" rel="noopener">the National Weather Service Houston page</a>.'; });
 
 $("cases").innerHTML = Object.keys(data.districts).map(k => `<a href="case-${k}.html">District ${k}</a>`).join(" · ");
-if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)).replace(/\s/g, ""))?.scrollIntoView();

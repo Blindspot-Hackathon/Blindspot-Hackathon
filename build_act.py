@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
+from places import overflows_with_points
 
 from shell import apply
 
@@ -62,7 +63,7 @@ base = json.load(open("docs/check_data.json"))
 city_end = pd.to_datetime(pd.read_csv("data/city/overflows.csv.gz", usecols=["START_DATE"]).START_DATE,
                           errors="coerce").max().strftime("%Y-%m-%d")
 
-reports = pd.read_csv("data/overflows.csv").merge(pd.read_csv("data/locations.csv"), on="address", how="left")
+reports = overflows_with_points()
 reports["d"] = pd.to_datetime(reports.date, errors="coerce")
 newer = reports[reports.d > city_end]
 recent = [[round(r.lat, 4), round(r.lon, 4), r.d.strftime("%Y-%m-%d"), str(r.cause), str(r.address)]

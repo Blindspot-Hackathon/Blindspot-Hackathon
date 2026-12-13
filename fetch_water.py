@@ -23,6 +23,13 @@ res = res[["MonitoringLocationIdentifier", "ActivityStartDate", "ResultMeasureVa
 res.columns = ["station", "date", "value", "unit", "organization"]
 res["value"] = pd.to_numeric(res["value"], errors="coerce")
 res = res[res["unit"] != "hours"]  # holding times, not counts
+# TCEQ leaves the unit blank on E. coli counts; its values are bacteria per 100 mL, the same scale as USGS's MPN/100 ml.
+# Anything else (a new unit the portal starts sending) would make the numbers mean something different, so stop instead of mixing it in.
+known = {"MPN/100 ml", "MPN/100 mL", "cfu/100 mL", "cfu/100 ml"}
+odd = set(res["unit"].dropna().unique()) - known
+if odd:
+    raise SystemExit(f"E. coli results arrived in units this page does not handle: {sorted(odd)}")
+res["unit"] = res["unit"].fillna("per 100 mL (unit blank in source)")
 res.dropna(subset=["value"]).sort_values(["station", "date"]).to_csv(OUT / "ecoli_results.csv", index=False)
 sta = sta[["MonitoringLocationIdentifier", "MonitoringLocationName", "LatitudeMeasure", "LongitudeMeasure"]]
 sta.columns = ["station", "name", "lat", "lon"]
