@@ -83,3 +83,7 @@ data/ledger_rows.csv holds every table row the ledger was built from. data/annua
 - `members_elect.csv`: 2026 election winners, entered by hand from Wikipedia on 12 December 2026.
 - `schools.csv`: public school locations from NCES.
 - `help.json`: claim, safety, reporting and repair program facts with source links, checked 12 December 2026.
+
+## data/city/sewer_projects.json
+
+Sewer capital projects the city's public map lists in design or construction with a finish date in 2026 or later. Fields: `id` (city CIP number), `name` (scope), `stage`, `end` (listed year), `lines` (latitude and longitude). From GeoHWP, 04_BaseData_Operations/CIP. Dates may move and smaller repairs are not included.

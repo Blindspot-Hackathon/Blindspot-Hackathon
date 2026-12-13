@@ -48,7 +48,9 @@ for f in areas["features"]:
     f["properties"] = {"name": name, "status": status.get(name.split()[-1], "")}
 districts = json.load(open("data/water/council_districts.geojson"))
 
-data = {"points": points, "causes": causes, "water": water, "city": city, "areas": areas, "districts": districts}
+projects = json.load(open("data/city/sewer_projects.json"))
+
+data = {"projects": projects, "points": points, "causes": causes, "water": water, "city": city, "areas": areas, "districts": districts}
 Path("docs/check_data.json").write_text(json.dumps(data, separators=(",", ":")))
 from shell import apply
 Path("docs/check.html").write_text(apply(Path("check_template.html").read_text(), "check"))
