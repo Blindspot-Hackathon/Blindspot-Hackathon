@@ -30,7 +30,7 @@ Sources: [Houston Chronicle, March 2021](https://www.pressreader.com/usa/houston
 | [<img src="assets/shot-toolkit.png" alt="Toolkit page">](https://blindspot-hackathon.github.io/Blindspot-Hackathon/toolkit.html) | [<img src="assets/shot-case.png" alt="Council case sheet">](https://blindspot-hackathon.github.io/Blindspot-Hackathon/case-B.html) |
 | **Toolkit.** Door flyers for 88 neighborhoods with QR codes, a damage notice letter, a public comment, a 311 reminder and a rain check. | **Case sheets.** One printable page set per council district: repeat addresses, station projects, questions to ask. |
 
-Also: [citywide map](https://blindspot-hackathon.github.io/Blindspot-Hackathon/city.html) · [promise ledger](https://blindspot-hackathon.github.io/Blindspot-Hackathon/ledger.html) (66 projects) · [private sewer line brief](https://blindspot-hackathon.github.io/Blindspot-Hackathon/private.html) · [one-page council brief](https://blindspot-hackathon.github.io/Blindspot-Hackathon/brief.html) · [resumen en español](https://blindspot-hackathon.github.io/Blindspot-Hackathon/resumen.html) · feeds of new records by district.
+Also: [citywide map](https://blindspot-hackathon.github.io/Blindspot-Hackathon/city.html) · [promise ledger](https://blindspot-hackathon.github.io/Blindspot-Hackathon/ledger.html) (66 projects) · [private sewer line brief](https://blindspot-hackathon.github.io/Blindspot-Hackathon/private.html) · [one-page council brief](https://blindspot-hackathon.github.io/Blindspot-Hackathon/brief.html) · feeds of new records by district.
 
 ## What was promised
 

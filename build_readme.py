@@ -178,7 +178,7 @@ Sources: [Houston Chronicle, March 2021](https://www.pressreader.com/usa/houston
 | [<img src="assets/shot-toolkit.png" alt="Toolkit page">]({SITE}toolkit.html) | [<img src="assets/shot-case.png" alt="Council case sheet">]({SITE}case-B.html) |
 | **Toolkit.** Door flyers for {len(tool['hoods'])} neighborhoods with QR codes, a damage notice letter, a public comment, a 311 reminder and a rain check. | **Case sheets.** One printable page set per council district: repeat addresses, station projects, questions to ask. |
 
-Also: [citywide map]({SITE}city.html) · [promise ledger]({SITE}ledger.html) ({rows} projects) · [private sewer line brief]({SITE}private.html) · [one-page council brief]({SITE}brief.html) · [resumen en español]({SITE}resumen.html) · feeds of new records by district.
+Also: [citywide map]({SITE}city.html) · [promise ledger]({SITE}ledger.html) ({rows} projects) · [private sewer line brief]({SITE}private.html) · [one-page council brief]({SITE}brief.html) · feeds of new records by district.
 
 ## What was promised
 

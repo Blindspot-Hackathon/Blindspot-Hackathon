@@ -9,11 +9,11 @@
 <style>
 /* hero */
 .hero{position:relative;background:var(--sky);overflow:hidden;border-bottom:1px solid var(--line)}
-.hero-copy{position:relative;z-index:1;padding:64px 0 244px;max-width:720px}
+.hero-copy{position:relative;z-index:1;padding:64px 0 396px;max-width:720px}
 .hero h1{font-size:clamp(40px,5.6vw,68px);line-height:1.02;letter-spacing:-.02em;margin:0 0 20px}
 .hero .lede{color:var(--text-2)}
 .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
-.skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:232px;display:block}
+.skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:384px;display:block}
 /* stat strip */
 .statband{position:relative;z-index:2;margin-top:-56px}
 .stats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
@@ -139,7 +139,7 @@ svg.slip,svg.slope{width:100%;height:auto;max-width:980px;display:block;margin:1
 .datalist li{margin:0 0 10px;break-inside:avoid}
 @media(max-width:1080px){.toolcard{grid-template-columns:1fr}#panel{border-left:0;border-top:1px solid var(--line);max-height:none}#map{height:480px}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.follow-grid{grid-template-columns:1fr}.onlygrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.why .cols,.datalist{columns:1}.stats{grid-template-columns:1fr}.onlygrid{grid-template-columns:1fr}.hero-copy{padding:40px 0 180px}.skyline{height:170px}
+@media(max-width:700px){.why .cols,.datalist{columns:1}.stats{grid-template-columns:1fr}.onlygrid{grid-template-columns:1fr}.hero-copy{padding:40px 0 290px}.skyline{height:280px}
  .statband{margin-top:-40px}.fsum{grid-template-columns:1fr}.section{padding:40px 0}#tlabel{min-width:0}.bar{grid-template-columns:120px 1fr 32px}.toolcard{border-radius:var(--r)}}
 @media print{.tool,#map,.skyline,.jump,.hero-cta{display:none}.hero-copy{padding:0}.statband{margin:0}}
 </style>
@@ -348,11 +348,11 @@ function legend(){const f=x=>metric==="z"?Math.round(x*100)+"%":fmt(Math.round(x
  $("#legend").innerHTML=PAL.map((c,i)=>`<i style="background:${c}" title="${i?"over "+f(breaks[i-1]):"up to "+f(breaks[0])}"></i>`).join("")+`<span>${f(breaks[0])} to ${f(breaks[3])}+</span>`}
 legend();
 const MLABEL={n:"overflows",g:"reported gallons",z:"share of overflows with no calculated volume"};
-htx3d(map,()=>{const top=Math.max(...GEO.features.map(val));return{title:"Houston overflows in 3D",
- caption:"Each column is a lift station area. Taller and darker: more "+MLABEL[metric]+". Single overflows stay on the 2D map.",
- height:l=>l.feature&&l.feature.properties&&l.feature.properties.n?Math.max(.01,val(l.feature)/top):0,
- describe:l=>{const p=l.feature&&l.feature.properties;return p&&p.n?`<b>${esc(p.name)}</b><br>${fmt(p.n)} overflows, ${fmt(p.g)} reported gallons, ${Math.round(100*p.zero/p.n)}% with no calculated volume${p.project?`<br>Project ${esc(p.project)}`:""}`:null}}});
-$$('input[name=metric]').forEach(r=>r.addEventListener("change",e=>{metric=e.target.value;computeBreaks();areas.setStyle(f=>({fillColor:colorFor(val(f))}));legend()}));
+htx3d(map,()=>({title:"Houston overflows in 3D",
+ caption:"Each column is a lift station area. Taller and darker: more "+MLABEL[metric]+", in the same five steps as the 2D colors. Single overflows stay on the 2D map.",
+ height:l=>l.feature&&l.feature.properties&&l.feature.properties.n?(breaks.filter(b=>val(l.feature)>b).length+1)/5:0,
+ describe:l=>{const p=l.feature&&l.feature.properties;return p&&p.n?`<b>${esc(p.name)}</b><br>${fmt(p.n)} overflows, ${fmt(p.g)} reported gallons, ${Math.round(100*p.zero/p.n)}% with no calculated volume${p.project?`<br>Project ${esc(p.project)}`:""}`:null}}));
+$$('input[name=metric]').forEach(r=>r.addEventListener("change",e=>{metric=e.target.value;computeBreaks();areas.setStyle(f=>({fillColor:colorFor(val(f))}));legend();map.fire("htx3d:refresh")}));
 
 /* overflow dots */
 const dots=L.layerGroup().addTo(map);

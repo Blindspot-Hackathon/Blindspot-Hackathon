@@ -15,20 +15,19 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
 HEAD = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@500&'
         'family=Public+Sans:wght@400;500;600&display=swap">'
-        f'<link rel="icon" href="{FAVICON}"><link rel="stylesheet" href="assets/htx.css"><script src="assets/view3d.js"></script>')
+        f'<link rel="icon" href="{FAVICON}"><link rel="stylesheet" href="assets/htx.css"><script src="assets/view3d.js"></script><script src="assets/lang.js" defer></script>')
 ARROW = ('<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" '
          'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 LINK_ICON = ('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1'
              'M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>')
 
 
-def nav_links(active, menu=False):
-    """The links in sitenav.LINKS. The brief has its own button in the wide header, so it is listed only in the menu."""
+def nav_links(active):
+    """The links in sitenav.LINKS. The brief also has a button in the wide header, so its link shows only on narrow screens."""
     out = []
     for href, label, lang in LINKS:
-        if href == "brief.html" and not menu:
-            continue
-        attrs = (' class="lang"' if lang else "") + (f' lang="{lang}"' if lang else "") + (" aria-current=page" if href == f"{active}.html" else "")
+        cls = "nav-brief" if href == "brief.html" else ""
+        attrs = (f' class="{cls}"' if cls else "") + (f' lang="{lang}"' if lang else "") + (" aria-current=page" if href == f"{active}.html" else "")
         out.append(f'<a href="{href}"{attrs}>{label}</a>')
     return "".join(out)
 
@@ -36,11 +35,11 @@ def nav_links(active, menu=False):
 def header(active):
     return (f'<a class="skip" href="#main">Skip to content</a>'
             f'<header class="site-head" lang="en"><div class="wrap head-row">'
-            f'<a class="brand" href="index.html"><img src="assets/htxsewer.png" alt="HTXSewer" width="163" height="30">'
+            f'<a class="brand notranslate" href="index.html"><img src="assets/htxsewer.png" alt="HTXSewer" width="163" height="30">'
             f'<span class="tag">Sewer<br>follow-through</span></a>'
             f'<nav class="site-nav" aria-label="Main">{nav_links(active)}</nav>'
+            f'<a class="lang notranslate" lang="es" href="#" data-lang-toggle aria-label="Español" title="Español">\U0001F1EA\U0001F1F8</a>'
             f'<a class="btn btn-sm" href="brief.html">Read the brief {ARROW}</a>'
-            f'<details class="menu"><summary>Menu</summary><nav aria-label="Main menu">{nav_links(active, menu=True)}</nav></details>'
             f'</div></header>')
 
 

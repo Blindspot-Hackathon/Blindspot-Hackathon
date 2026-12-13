@@ -53,6 +53,12 @@
   const color = (C, css, alpha) => {
     try { return C.Color.fromCssColorString(css || "#0d2a52").withAlpha(alpha); } catch (e) { return C.Color.GRAY.withAlpha(alpha); }
   };
+  // The 2D map shows each area see-through over the light gray basemap. Paint columns that same mixed shade, solid,
+  // so a column matches its 2D color and the legend.
+  const seen = (C, css, fillOpacity) => {
+    const a = fillOpacity === undefined ? 0.2 : fillOpacity, base = C.Color.fromCssColorString("#e8e8e8"), c = color(C, css, 1);
+    return new C.Color(c.red * a + base.red * (1 - a), c.green * a + base.green * (1 - a), c.blue * a + base.blue * (1 - a), 1);
+  };
 
   function rings(latlngs) {
     // Leaflet gives [ring], [outer, hole...] or [[outer, hole...], ...]; return [[outer, holes...], ...]
@@ -63,33 +69,39 @@
   }
 
   function copyLayers(C, viewer, map, o, tallest) {
+    // returns a function that removes everything it added, so the view can be rebuilt when the 2D map changes
     const points = viewer.scene.primitives.add(new C.PointPrimitiveCollection());
+    const added = [];
+    const ents = viewer.entities;
+    const add = (e) => { added.push(ents.add(e)); };
     const flat = (ll) => C.Cartesian3.fromDegreesArray(ll.flatMap((p) => [p.lng, p.lat]));
     let n = 0;
-    // With columns on the map, thousands of single dots bury them: keep dots in 2D unless there are only a few.
+    // With columns on the map, thousands of single dots bury them: those stay in 2D unless there are only a few.
     let dots = 0;
     map.eachLayer((l) => { if (l instanceof L.CircleMarker && !(l instanceof L.Circle)) dots++; });
     const skipDots = !!o.height && dots > 300;
+    ents.suspendEvents();
     map.eachLayer((l) => {
       if (l instanceof L.TileLayer || (l instanceof L.LayerGroup && !(l instanceof L.Path))) return;
       const opt = l.options || {};
       const describe = o.describe ? o.describe(l) : (l.getPopup && l.getPopup() ? l.getPopup().getContent() : null);
       const text = typeof describe === "function" ? describe(l) : describe;
       if (l instanceof L.Polygon) {
-        const h = o.height ? Math.sqrt(Math.min(1, Math.max(0, +o.height(l) || 0))) * tallest : 0;
+        const h = o.height ? Math.min(1, Math.max(0, +o.height(l) || 0)) * tallest : 0;
         const fill = opt.fill !== false && opt.fillOpacity !== 0;
         for (const [outer, ...holes] of rings(l.getLatLngs())) {
           if (!outer || outer.length < 3) continue;
           if (!fill) {
-            viewer.entities.add({ polyline: { positions: flat([...outer, outer[0]]), width: opt.weight || 2, clampToGround: true,
+            add({ polyline: { positions: flat([...outer, outer[0]]), width: opt.weight || 2, clampToGround: true,
               material: opt.dashArray ? new C.PolylineDashMaterialProperty({ color: color(C, opt.color, 1) }) : color(C, opt.color, 1) } });
             continue;
           }
-          viewer.entities.add({
+          add({
             name: o.title || "Area", description: text || undefined,
             polygon: {
               hierarchy: new C.PolygonHierarchy(flat(outer), holes.map((hh) => new C.PolygonHierarchy(flat(hh)))),
-              material: color(C, opt.fillColor || opt.color, h ? (tallest < 1500 ? 0.45 : 0.92) : Math.max(opt.fillOpacity || 0.4, 0.35)),
+              material: h ? seen(C, opt.fillColor || opt.color, opt.fillOpacity).withAlpha(tallest < 1500 ? 0.55 : 1)
+                : color(C, opt.fillColor || opt.color, Math.max(opt.fillOpacity || 0.4, 0.35)),
               extrudedHeight: h || undefined, height: 0,
               outline: false,
             },
@@ -98,34 +110,41 @@
         }
       } else if (l instanceof L.Circle) {
         const c = l.getLatLng();
-        viewer.entities.add({ position: C.Cartesian3.fromDegrees(c.lng, c.lat),
+        add({ position: C.Cartesian3.fromDegrees(c.lng, c.lat),
           ellipse: { semiMajorAxis: l.getRadius(), semiMinorAxis: l.getRadius(), material: color(C, opt.color, 0.08),
             outline: true, outlineColor: color(C, opt.color, 0.9), height: 0 } });
       } else if (l instanceof L.CircleMarker) {
         if (skipDots) return;
         const c = l.getLatLng();
-        points.add({ position: C.Cartesian3.fromDegrees(c.lng, c.lat, 30), pixelSize: Math.max(5, (l.getRadius() || 3) * 1.6),
+        points.add({ position: C.Cartesian3.fromDegrees(c.lng, c.lat, 30), pixelSize: Math.max(4, (l.getRadius() || 3) * 1.4),
           color: color(C, opt.fillColor || opt.color, 0.95), outlineColor: C.Color.WHITE.withAlpha(0.7), outlineWidth: 1,
-          disableDepthTestDistance: 2e5 });
+          disableDepthTestDistance: Infinity }); // drawn over the columns so they stay visible
         n++;
       } else if (l instanceof L.Marker) {
         const c = l.getLatLng(), icon = l.options.icon && l.options.icon.options;
         const label = icon && icon.html ? String(icon.html).replace(/<[^>]+>/g, "") : "";
-        viewer.entities.add({ position: C.Cartesian3.fromDegrees(c.lng, c.lat, 60),
+        add({ position: C.Cartesian3.fromDegrees(c.lng, c.lat, 60),
           point: { pixelSize: 22, color: color(C, "#0d2a52", 1), outlineColor: C.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Infinity },
           label: label ? { text: label, font: "600 12px IBM Plex Mono, monospace", fillColor: C.Color.WHITE, disableDepthTestDistance: Infinity,
             verticalOrigin: C.VerticalOrigin.CENTER, horizontalOrigin: C.HorizontalOrigin.CENTER } : undefined });
       }
     });
-    return n;
+    ents.resumeEvents();
+    return () => {
+      ents.suspendEvents();
+      added.forEach((e) => ents.remove(e));
+      ents.resumeEvents();
+      viewer.scene.primitives.remove(points);
+    };
   }
 
-  async function open(map, o, trigger) {
+  async function open(map, o, trigger, getOpts) {
     const box = overlay(map, o.title || "3D view", o.caption);
     const stage = box.querySelector(".htx3d-stage"), msg = box.querySelector(".htx3d-msg");
-    let viewer = null, spin = null;
+    let viewer = null, spin = null, unsync = null;
     const close = () => {
       if (spin) spin();
+      if (unsync) unsync();
       if (viewer && !viewer.isDestroyed()) viewer.destroy();
       box.remove();
       box.removeEventListener("keydown", key);
@@ -165,7 +184,20 @@
     // camera: same centre as the 2D map, tilted, flying in
     const c = map.getCenter(), z = map.getZoom(), px = map.getSize().y;
     const range = Math.min(9e5, Math.max(1500, 156543.03 * Math.cos((c.lat * Math.PI) / 180) / 2 ** z * px * 1.25));
-    copyLayers(C, viewer, map, o, Math.min(6000, Math.max(250, range * 0.06)));
+    const tallest = Math.min(6000, Math.max(250, range * 0.06));
+    let clear = copyLayers(C, viewer, map, o, tallest);
+    // follow the 2D controls: any layer added or removed, or an explicit "htx3d:refresh", rebuilds the shapes
+    let pending = 0;
+    const rebuild = () => {
+      pending = 0;
+      if (!viewer || viewer.isDestroyed()) return;
+      clear();
+      clear = copyLayers(C, viewer, map, typeof getOpts === "function" ? getOpts() : o, tallest);
+      viewer.scene.requestRender();
+    };
+    const soon = () => { if (!pending) pending = setTimeout(rebuild, 60); };
+    map.on("layeradd layerremove htx3d:refresh", soon);
+    unsync = () => { clearTimeout(pending); map.off("layeradd layerremove htx3d:refresh", soon); };
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const target = C.Cartesian3.fromDegrees(c.lng, c.lat, 0);
     const tiltedView = (dur) => viewer.camera.flyToBoundingSphere(new C.BoundingSphere(target, range / 3),
@@ -193,7 +225,7 @@
         b.type = "button";
         b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>View in 3D';
         L.DomEvent.disableClickPropagation(b);
-        L.DomEvent.on(b, "click", (e) => { L.DomEvent.stop(e); open(map, typeof o === "function" ? o() : o, b); });
+        L.DomEvent.on(b, "click", (e) => { L.DomEvent.stop(e); open(map, typeof o === "function" ? o() : o, b, typeof o === "function" ? o : null); });
         return b;
       },
     });

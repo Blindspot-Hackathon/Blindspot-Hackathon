@@ -429,13 +429,22 @@ watch_line = (f"Places were ranked using only overflows before {repeat_mod.TEST:
 # front page: skyline, the "follow the promise" chart, the waiting areas card and the lift station ledger
 
 def skyline_svg():
-    """A flat Houston-ish skyline over a sewer line, drawn from a fixed seed so every build is the same."""
+    """Hero scene: a Houston street cut away to show the sewer under it. Skyline, traffic, houses with their sewer
+    lines, the main, a lift station, and one overflow running down the gutter into a storm drain and the bayou.
+    Drawn from a fixed seed so every build is the same. Motion stops for people who ask for reduced motion."""
     import random
     from math import exp
-    rnd, W, G = random.Random(11), 1440, 178
-    def layer(color, cx, spread, base, peak, wmin, wmax, gap, tops=False):
-        out, x = [], -10
-        while x < W:
+    rnd, W, H = random.Random(11), 1440, 384
+    F = 330                                # lowest drawn part; below is plain soil the figures strip overlaps
+    G, ROAD, SOIL = 150, 156, 186          # building base, road top, road bottom / soil top
+    MAIN, MAIN_H = 266, 22                 # sanitary main
+    STORM = 214                            # storm drain centre line
+    BAYOU = 1262                           # bayou starts here
+    LS = 1150                              # lift station
+
+    def layer(color, cx, spread, base, peak, wmin, wmax, gap, x0=-10, x1=W, tops=False):
+        out, x = [], x0
+        while x < x1:
             w = rnd.randint(wmin, wmax)
             h = int(base * rnd.uniform(.5, 1.1) + peak * exp(-((x + w / 2 - cx) / spread) ** 2) * rnd.uniform(.6, 1))
             out.append(f"<rect x='{x}' y='{G - h}' width='{w}' height='{h + 2}'/>")
@@ -449,15 +458,136 @@ def skyline_svg():
                     out.append(f"<polygon points='{x},{G - h} {x + w},{G - h - 16} {x + w},{G - h}'/>")
             x += w + rnd.randint(0, gap)
         return f"<g fill='{color}'>{''.join(out)}</g>"
-    shafts = "".join(f"<rect x='{x}' y='{G + 4}' width='6' height='20' fill='#1d4a7f'/><rect x='{x - 4}' y='{G + 2}' width='14' height='3' rx='1.5' fill='#3d6fa6'/>"
-                     for x in range(150, W, 260))
-    return (f"<svg class='skyline' viewBox='0 0 {W} 232' preserveAspectRatio='xMidYMax slice' aria-hidden='true' focusable='false'>"
+
+    def car(color, length=44, bus=False):
+        if bus:
+            return (f"<rect x='0' y='-16' width='{length}' height='14' rx='3' fill='{color}'/>"
+                    + "".join(f"<rect x='{6 + i * 11}' y='-13' width='7' height='5' rx='1' fill='#e9f3fb'/>" for i in range(int((length - 10) / 11)))
+                    + f"<circle cx='9' cy='-1' r='3' fill='#1f2833'/><circle cx='{length - 9}' cy='-1' r='3' fill='#1f2833'/>")
+        return (f"<path d='M2 -4 Q2 -10 8 -10 L{length * .28:.0f} -10 L{length * .38:.0f} -17 L{length * .72:.0f} -17 "
+                f"L{length * .84:.0f} -10 L{length - 4} -10 Q{length} -10 {length} -5 L{length} -3 L2 -3 Z' fill='{color}'/>"
+                f"<path d='M{length * .41:.0f} -15 L{length * .7:.0f} -15 L{length * .79:.0f} -10.5 L{length * .33:.0f} -10.5 Z' fill='#e9f3fb' opacity='.9'/>"
+                f"<circle cx='{length * .22:.0f}' cy='-2' r='3.2' fill='#1f2833'/><circle cx='{length * .78:.0f}' cy='-2' r='3.2' fill='#1f2833'/>"
+                f"<rect x='{length - 3}' y='-8' width='3' height='2' fill='#ffd66b'/>")
+
+    def house(x, w, roof, wall):
+        h = 26 + (x * 7) % 10
+        return (f"<rect x='{x}' y='{G - h}' width='{w}' height='{h}' fill='{wall}'/>"
+                f"<polygon points='{x - 4},{G - h} {x + w / 2},{G - h - 18} {x + w + 4},{G - h}' fill='{roof}'/>"
+                f"<rect x='{x + w * .2:.0f}' y='{G - h + 8}' width='8' height='8' fill='#e9f3fb'/>"
+                f"<rect x='{x + w * .6:.0f}' y='{G - 14}' width='8' height='14' fill='{roof}'/>")
+
+    def tree(x, s=1):
+        return (f"<rect x='{x - 1.5}' y='{G - 14 * s}' width='3' height='{14 * s}' fill='#6b5a45'/>"
+                f"<circle cx='{x}' cy='{G - 18 * s}' r='{9 * s}' fill='#4f9467'/><circle cx='{x - 5 * s}' cy='{G - 13 * s}' r='{6 * s}' fill='#5ea877'/>")
+
+    def manhole(x, overflow=False):
+        shaft = (f"<rect x='{x - 9}' y='{SOIL}' width='18' height='{MAIN - SOIL}' fill='#a6adb8'/>"
+                 f"<rect x='{x - 6}' y='{SOIL}' width='12' height='{MAIN - SOIL}' fill='#6d7480'/>"
+                 + "".join(f"<rect x='{x - 4}' y='{y}' width='8' height='1.6' fill='#c3ccd8'/>" for y in range(SOIL + 8, MAIN - 2, 9)))
+        cover = f"<ellipse cx='{x}' cy='{ROAD + 22}' rx='11' ry='3' fill='#232c38'/><ellipse cx='{x}' cy='{ROAD + 21.5}' rx='8' ry='1.8' fill='#3d4757'/>"
+        if not overflow:
+            return shaft + cover
+        drops = "".join(f"<circle class='drop d{i}' cx='{x + dx}' cy='{ROAD + 20}' r='{r}' fill='#c0392b'/>"
+                        for i, (dx, r) in enumerate([(-4, 2.4), (3, 2), (0, 2.8), (6, 1.8)]))
+        rise = (f"<rect x='{x - 6}' y='{SOIL}' width='12' height='{MAIN - SOIL}' fill='url(#riseG)'/>")
+        puddle = f"<ellipse class='puddle' cx='{x + 6}' cy='{ROAD + 22}' rx='22' ry='3.5' fill='#c0392b' opacity='.55'/>"
+        return shaft + rise + cover + puddle + drops
+
+    # ground, road, soil
+    soil = (f"<rect x='0' y='{SOIL}' width='{W}' height='{H - SOIL}' fill='url(#soilG)'/>"
+            + "".join(f"<ellipse cx='{rnd.randint(0, W)}' cy='{rnd.randint(SOIL + 8, H - 4)}' rx='{rnd.uniform(1.5, 4):.1f}' ry='{rnd.uniform(1, 2.5):.1f}' fill='#a8957a' opacity='.55'/>" for _ in range(140))
+            + "".join(f"<path d='M0 {y} Q360 {y + 6} 720 {y} T1440 {y}' stroke='#c4b394' stroke-width='1' fill='none' opacity='.7'/>" for y in (232, 300)))
+    road = (f"<rect x='0' y='{G}' width='{W}' height='{ROAD - G}' fill='#c3ccd8'/>"                 # sidewalk
+            f"<rect x='0' y='{ROAD}' width='{W}' height='{SOIL - ROAD}' fill='#3a4656'/>"
+            f"<rect x='0' y='{ROAD}' width='{W}' height='2' fill='#8a96a8'/>"
+            f"<line x1='0' y1='{ROAD + 13}' x2='{W}' y2='{ROAD + 13}' stroke='#f2c14e' stroke-width='1.6' stroke-dasharray='18 14'/>"
+            f"<rect x='0' y='{SOIL - 3}' width='{W}' height='3' fill='#2a3441'/>")
+    # bayou under a bridge on the right
+    bayou = (f"<path d='M{BAYOU} {SOIL} C{BAYOU + 20} {SOIL + 46} {BAYOU + 60} {SOIL + 70} {BAYOU + 110} {SOIL + 72} L{W} {SOIL + 72} L{W} {SOIL} Z' fill='#cfe7f6'/>"
+             f"<path d='M{BAYOU + 6} {SOIL + 18} C{BAYOU + 26} {SOIL + 52} {BAYOU + 62} {SOIL + 68} {BAYOU + 110} {SOIL + 68} L{W} {SOIL + 68} L{W} {SOIL + 18} Z' fill='#5aa9dc'/>"
+             f"<path class='ripple' d='M{BAYOU + 14} {SOIL + 26} L{W} {SOIL + 26} M{BAYOU + 28} {SOIL + 40} L{W} {SOIL + 40} M{BAYOU + 50} {SOIL + 54} L{W} {SOIL + 54}' stroke='#d9eefb' stroke-width='1.4' stroke-dasharray='10 16' fill='none'/>"
+             + "".join(f"<rect x='{x}' y='{SOIL}' width='8' height='70' fill='#9aa3b0'/>" for x in (BAYOU + 60, BAYOU + 150))
+             + f"<text x='{BAYOU + 120}' y='{SOIL + 13}' class='lab'>bayou</text>")
+    # storm drain: curb inlet, pipe, outfall into the bayou
+    inlet = 980
+    storm = (f"<rect x='{inlet - 10}' y='{ROAD - 1}' width='20' height='4' fill='#1f2833'/>"
+             f"<rect x='{inlet - 5}' y='{SOIL}' width='10' height='{STORM - SOIL}' fill='#8fb9dd'/>"
+             f"<rect x='{inlet - 5}' y='{STORM - 6}' width='{BAYOU + 14 - inlet + 5}' height='12' rx='6' fill='#8fb9dd'/>"
+             f"<rect x='{inlet - 3}' y='{STORM - 4}' width='{BAYOU + 14 - inlet + 1}' height='8' rx='4' fill='#3c7fb8'/>"
+             f"<path class='flow redflow' d='M{inlet} {STORM} L{BAYOU + 16} {STORM}' stroke='#e4796c' stroke-width='3' stroke-dasharray='6 10' fill='none'/>"
+             f"<text x='{inlet + 20}' y='{STORM - 10}' class='lab'>storm drain</text>"
+             f"<path class='spill' d='M{BAYOU + 16} {STORM} q10 2 14 14' stroke='#c0392b' stroke-width='2.4' fill='none' stroke-linecap='round'/>")
+    # gutter run from the overflowing manhole to the inlet
+    spot = 640
+    gutter = f"<path class='flow redflow' d='M{spot + 20} {ROAD + 4} L{inlet - 8} {ROAD + 4}' stroke='#c0392b' stroke-width='2.4' stroke-dasharray='8 8' fill='none' stroke-linecap='round'/>"
+    # sanitary main with a rebuilt (green) section, flowing to the lift station
+    main = (f"<rect x='-10' y='{MAIN}' width='{LS + 10}' height='{MAIN_H}' rx='{MAIN_H / 2}' fill='#8a96a8'/>"
+            f"<rect x='300' y='{MAIN}' width='260' height='{MAIN_H}' fill='#1d7f49'/>"
+            f"<rect x='-10' y='{MAIN + 5}' width='{LS + 10}' height='{MAIN_H - 10}' rx='6' fill='#5a4d3a'/>"
+            f"<path class='flow' d='M-10 {MAIN + MAIN_H / 2} L{LS} {MAIN + MAIN_H / 2}' stroke='#9c8a68' stroke-width='3' stroke-dasharray='14 12' fill='none'/>"
+            + "".join(f"<rect x='{x}' y='{MAIN - 2}' width='5' height='{MAIN_H + 4}' rx='1' fill='#6d7787'/>" for x in range(40, LS, 120))
+            + f"<text x='24' y='{MAIN + MAIN_H + 16}' class='lab'>sanitary sewer main</text>"
+            f"<text x='330' y='{MAIN + MAIN_H + 16}' class='lab' fill='#1d7f49'>rebuilt pipe</text>")
+    # houses on the left with the private lines that join the main
+    homes = [(28, 46, '#16386a', '#e3e9f1'), (104, 52, '#1b8fd2', '#f4f6f9'), (186, 44, '#0d2a52', '#e8eef5')]
+    laterals = "".join(f"<path d='M{x + w * .8:.0f} {G} L{x + w * .8:.0f} {SOIL + 18} L{x + w * .8 + 60:.0f} {MAIN + 4}' stroke='#a6adb8' stroke-width='5' fill='none' stroke-linejoin='round'/>"
+                       for x, w, *_ in homes)
+    houses = "".join(house(*h) for h in homes)
+    # lift station: small building above, wet well below, force main on to the plant
+    lift = (f"<rect x='{LS}' y='{G - 30}' width='64' height='30' fill='#e3e9f1'/><rect x='{LS - 3}' y='{G - 34}' width='70' height='5' fill='#16386a'/>"
+            f"<rect x='{LS + 26}' y='{G - 16}' width='12' height='16' fill='#16386a'/>"
+            f"<text x='{LS + 32}' y='{G - 40}' class='lab' text-anchor='middle'>lift station</text>"
+            f"<rect x='{LS - 6}' y='{SOIL}' width='76' height='{F - SOIL - 8}' fill='#a6adb8'/>"
+            f"<rect x='{LS}' y='{SOIL}' width='64' height='{F - SOIL - 14}' fill='#6d7480'/>"
+            f"<rect x='{LS}' y='{MAIN + 4}' width='64' height='{F - MAIN - 18}' fill='#5a4d3a'/>"
+            f"<path class='surface' d='M{LS} {MAIN + 4} q8 -3 16 0 t16 0 t16 0 t16 0' stroke='#9c8a68' stroke-width='2' fill='none'/>"
+            f"<g class='pump' style='transform-origin:{LS + 32}px {F - 30}px'><circle cx='{LS + 32}' cy='{F - 30}' r='9' fill='#16386a'/>"
+            f"<path d='M{LS + 32} {F - 37} L{LS + 32} {F - 23} M{LS + 25} {F - 30} L{LS + 39} {F - 30}' stroke='#c3ccd8' stroke-width='2'/></g>"
+            f"<rect x='{LS + 64}' y='{F - 36}' width='{W - LS - 64}' height='10' rx='5' fill='#8a96a8'/>"
+            f"<path class='flow' d='M{LS + 64} {F - 31} L{W} {F - 31}' stroke='#9c8a68' stroke-width='2.4' stroke-dasharray='10 10' fill='none'/>"
+            f"<text x='{W - 12}' y='{F - 42}' class='lab' text-anchor='end'>to the treatment plant</text>")
+    # traffic: two lanes, opposite directions
+    east = [("#ffffff", 44, 0, 23), ("#1b8fd2", 46, -9, 23), ("#e8a33d", 88, -15, 23)]
+    west = [("#0d2a52", 44, 0, 19), ("#c3ccd8", 42, -7, 19), ("#d4695a", 46, -13, 19)]
+    cars = ("".join(f"<g class='car east' style='animation-duration:{d}s;animation-delay:{delay}s'><g transform='translate(0 {ROAD + 25})'>{car(c, L, bus=L > 60)}</g></g>"
+                    for c, L, delay, d in east)
+            + "".join(f"<g class='car west' style='animation-duration:{d}s;animation-delay:{delay}s'><g transform='translate(0 {ROAD + 12}) scale(-1 1)'>{car(c, L)}</g></g>"
+                      for c, L, delay, d in west))
+    clouds = "".join(f"<g class='cloud' style='animation-duration:{d}s;animation-delay:{dl}s' fill='#ffffff' opacity='.85'>"
+                     f"<ellipse cx='0' cy='{y}' rx='38' ry='9'/><ellipse cx='-14' cy='{y - 6}' rx='16' ry='9'/><ellipse cx='10' cy='{y - 8}' rx='18' ry='11'/></g>"
+                     for y, d, dl in ((34, 140, -30), (62, 190, -120), (22, 160, -80)))
+    style = ("<style>"
+             ".lab{font:500 11px var(--mono,ui-monospace,monospace);fill:#3d5068}"
+             ".car{animation:east linear infinite}.car.west{animation-name:west}"
+             "@keyframes east{from{transform:translateX(-140px)}to{transform:translateX(1580px)}}"
+             "@keyframes west{from{transform:translateX(1580px)}to{transform:translateX(-140px)}}"
+             ".cloud{animation:drift linear infinite}@keyframes drift{from{transform:translateX(-80px)}to{transform:translateX(1520px)}}"
+             ".flow{animation:flow 1.6s linear infinite}.redflow{animation-duration:1.1s}@keyframes flow{to{stroke-dashoffset:-26}}"
+             ".ripple{animation:flow 3s linear infinite}"
+             ".drop{animation:bubble 1.8s ease-out infinite}.d1{animation-delay:-.45s}.d2{animation-delay:-.9s}.d3{animation-delay:-1.35s}"
+             "@keyframes bubble{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-14px);opacity:0}}"
+             ".puddle{animation:pool 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pool{50%{transform:scaleX(1.18)}}"
+             ".pump{animation:spin 2.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}"
+             ".surface{animation:flow 2.4s linear infinite;stroke-dasharray:4 4}"
+             "@media (prefers-reduced-motion:reduce){.car,.cloud,.flow,.ripple,.drop,.puddle,.pump,.surface{animation:none}.drop{opacity:.8}}"
+             "</style>")
+    defs = ("<defs>"
+            "<linearGradient id='soilG' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#ddd0b8'/><stop offset='1' stop-color='#bba886'/></linearGradient>"
+            f"<linearGradient id='riseG' x1='0' y1='1' x2='0' y2='0'><stop offset='0' stop-color='#5a4d3a'/><stop offset='1' stop-color='#c0392b'/></linearGradient>"
+            "</defs>")
+    return (f"<svg class='skyline' viewBox='0 0 {W} {H}' preserveAspectRatio='xMidYMax slice' aria-hidden='true' focusable='false'>"
+            + style + defs + clouds
             + layer("#d3e4f3", 760, 520, 46, 70, 26, 58, 4)
             + layer("#a9cbe9", 760, 300, 28, 112, 22, 46, 10, tops=True)
-            + layer("#1b8fd2", 760, 150, 10, 140, 20, 38, 18, tops=True)
-            + layer("#16386a", 760, 900, 16, 8, 30, 80, 24)
-            + f"<rect x='0' y='{G}' width='{W}' height='{232 - G}' fill='#0d2a52'/>"
-            + f"<rect x='0' y='{G + 24}' width='{W}' height='9' rx='4.5' fill='#1d4a7f'/>{shafts}</svg>")
+            + layer("#1b8fd2", 760, 150, 10, 140, 20, 38, 18, x0=250, x1=BAYOU - 120, tops=True)
+            + soil + bayou + laterals + houses
+            + "".join(tree(x, s) for x, s in ((262, 1), (420, .9), (560, 1.1), (860, 1), (1080, .9)))
+            + lift + road + storm + main
+            + manhole(330) + manhole(spot, overflow=True) + manhole(900)
+            + gutter + cars
+            + f"<text x='{spot}' y='{ROAD - 12}' class='lab' text-anchor='middle' fill='#c0392b'>overflow</text>"
+            + "</svg>")
 
 follow = []
 for pid in sorted({x["project_id"] for x in placebo}):
@@ -662,8 +792,7 @@ brief = (f"<title>Houston overflow follow-through: summary</title>{STYLE}{BRIEF_
          "<h2>Limits</h2><ul><li>Some listed stations are not on the city boundary map.</li>"
          f"<li>{sum(not r['area'] for r in rows):,} overflows could not be placed in a station area.</li>"
          "<li>Counts are reported overflows. Reporting practice may change.</li></ul>"
-         f"<p>Data and code: <a href='{REPO}'>{REPO}</a> · <a href='methods.html'>Methods and limits</a> · "
-         "<a href='resumen.html' lang='es'>Resumen en español</a></p>")
+         f"<p>Data and code: <a href='{REPO}'>{REPO}</a> · <a href='methods.html'>Methods and limits</a></p>")
 write("docs/brief.html", brief, "brief")
 print("project pages and brief written")
 
@@ -776,71 +905,4 @@ methods = (f"<html lang='en'><title>Methods and limits</title>{STYLE}<p class='e
     f"project-by-project comparison. Field definitions: <a href='{DD}'>data dictionary</a>. Code drafted with Claude (Anthropic).</p></html>")
 write("docs/methods.html", methods, "methods")
 
-# Spanish summary: the same numbers as the brief.
-NUMEROS = "Ningún Uno Dos Tres Cuatro Cinco Seis Siete Ocho Nueve Diez".split()
-MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
-def fecha(iso):
-    d = date.fromisoformat(iso)
-    return f"{d.day} de {MESES[d.month - 1]} de {d.year}"
-
-resumen_rows = []
-for p in projects:
-    got = [x for x in placebo if x["project_id"] == p["project_id"]]
-    if not got:
-        resumen_rows.append((p["project_id"], fecha(p["completion_date"]), "no comparado: sus estaciones no están en el mapa de la ciudad", "", ""))
-        continue
-    x = got[-1]
-    share = float(x["share_of_random_groups_as_extreme"])
-    resumen_rows.append((p["project_id"], fecha(p["completion_date"]), f"{x['before']} a {x['after']}",
-                         f"{round(int(x['window_days']) / 30.44)} meses de cada lado", "menos de 0.1%" if share < 0.001 else f"{share:.0%}"))
-waiting_names = [a["area"] for a in waiting]
-resumen = (f"<html lang='es'><title>Desbordamientos de aguas residuales en Houston: resumen</title>{STYLE}"
-    "<h1>Desbordamientos de aguas residuales en Houston: ¿se cumplieron los arreglos?</h1>"
-    "<p>En 2021, Houston firmó un decreto de consentimiento federal (un acuerdo ante un tribunal con la EPA) para reducir los desbordamientos "
-    "del alcantarillado sanitario. Cada mes, la ciudad publica una lista de cada desbordamiento. Cada año, publica un informe sobre cada proyecto. "
-    "Este resumen compara ambos.</p>"
-    f"<p><b>{total:,} desbordamientos</b> en los informes mensuales de la ciudad, de abril de 2021 a octubre de 2026. "
-    f"<b>El {zero / total:.1%} no tiene un volumen calculado.</b> La ciudad reporta 0 galones cuando vio señales de un desbordamiento que ya no "
-    "estaba ocurriendo, así que no pudo calcular el volumen. Un 0 no quiere decir que no se derramó nada.</p>"
-
-    "<h2>Lo que se prometió</h2>"
-    f"<p>Seguimos {len(ledger)} proyectos numerados a lo largo de seis informes anuales de la ciudad. "
-    f"{NUMEROS[len(late)] if len(late) < len(NUMEROS) else len(late)} aparecen como terminados después de la primera fecha límite que se les asignó, tomando en cuenta las prórrogas que encontramos. "
-    "Esto es lo que dicen los informes. No es una conclusión de que la ciudad haya incumplido el decreto.</p>"
-    + table(["Proyecto", "Primera fecha límite", "Terminado según la ciudad", "Meses de retraso"],
-            [(p["project_id"], p["deadline_first_listed"].replace("CY", "año "), fecha(p["latest_listed_date"]), p["months_after_deadline"]) for p in late])
-    + "<p>El proyecto LS-22 (seis estaciones de bombeo) tiene fecha para 2026 y seguía en curso el 30 de junio de 2026.</p>"
-
-    "<h2>Proyectos terminados: desbordamientos antes y después</h2>"
-    "<p>Contamos los desbordamientos en las áreas de servicio de las estaciones de bombeo de cada proyecto, antes y después de la fecha en que "
-    "la ciudad lo da por terminado.</p>"
-    + table(["Proyecto", "Terminado según la ciudad", "Desbordamientos antes y después", "Periodo", "Grupos al azar con un cambio igual o mayor"], resumen_rows)
-    + "<p>Un porcentaje pequeño quiere decir que el cambio es poco común comparado con otras estaciones. No demuestra qué lo causó. "
-    "Ninguno de los desbordamientos alrededor de las estaciones de LS-06 se atribuyó a una falla de bomba, de estación de bombeo o eléctrica, "
-    "así que estas cifras no prueban si esa obra funcionó.</p>"
-
-    "<h2>Áreas que siguen esperando</h2>"
-    f"<p>Según el informe anual FY2026 de la ciudad, las áreas de capacidad {', '.join(waiting_names[:-1])} y {waiting_names[-1]}, además del área 6, "
-    "tienen un proyecto en diseño, sin fecha límite aprobada. La ciudad dice que entregó su plan el 31 de marzo de 2023 y que lo sigue "
-    f"discutiendo con la EPA. Dentro de esas áreas contamos {sum(int(a['overflows']) for a in waiting)} desbordamientos, "
-    f"{sum(int(a['wet_weather']) for a in waiting)} de ellos atribuidos a la lluvia. El área 6 no tiene contorno en el mapa de la ciudad.</p>"
-
-    "<h2>Preguntas para la ciudad</h2><ul>"
-    "<li>¿Va a terminarse el proyecto LS-22 en 2026, como está previsto?</li>"
-    "<li>¿Qué explica el aumento de desbordamientos por obstrucciones y fallas de tubería alrededor de las estaciones de LS-06 después de febrero de 2025?</li>"
-    "<li>¿Cómo se confirma que un proyecto terminado redujo los desbordamientos?</li>"
-    "<li>¿Por qué ha aumentado desde 2021 la proporción de desbordamientos sin volumen calculado?</li></ul>"
-
-    "<h2>Límites</h2><ul>"
-    "<li>Un cambio después de un proyecto no demuestra que el proyecto lo haya causado.</li>"
-    "<li>Algunas estaciones de la lista no aparecen en el mapa de áreas de servicio de la ciudad.</li>"
-    f"<li>{total - placed:,} desbordamientos no se pudieron ubicar en el área de servicio de una estación.</li>"
-    "<li>Las cifras son desbordamientos reportados por la ciudad. La forma de reportar puede cambiar.</li>"
-    "<li>Estos datos no miden efectos en la salud ni determinan si la ciudad cumple con la ley.</li></ul>"
-
-    f"<p>Fuente: informes mensuales y anuales de <a href='{CITY}'>Houston Public Works</a> sobre el decreto de consentimiento. "
-    "Bayou City Waterkeeper ya publica un <a href='https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/'>mapa de estos desbordamientos</a>. "
-    f"Datos y código: <a href='{REPO}'>{REPO}</a> · <a href='brief.html' lang='en'>English version</a> · "
-    "<a href='methods.html' lang='en'>Methods (English)</a></p></html>")
-write("docs/resumen.html", resumen, "resumen")
-print("methods page and Spanish summary written")
+print("methods page written")

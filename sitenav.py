@@ -8,5 +8,4 @@ LINKS = [
     ("toolkit.html", "Toolkit", ""),
     ("brief.html", "1-Page Brief", ""),
     ("methods.html", "Methods", ""),
-    ("resumen.html", "Español", "es"),
 ]
