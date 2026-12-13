@@ -6,7 +6,7 @@ Speakers: Miheer, Aaron, Rastin. Speak calmly and leave a short pause after each
 
 ## 1. After the headlines (Miheer, 0:00 to 0:25)
 
-**Screen:** the README banner with the map, then the live front page.
+**Screen:** the live front page at blindspot-hackathon.vercel.app, starting on the street scene and its four figures.
 
 > In 2021, Houston made headlines. A federal judge approved a plan of about 2 billion dollars to stop sewage overflows. Then the headlines ended. The sewage did not.
 > City records show 18,646 overflows in five years. That is about 10 a day. Most were on private property, where families usually pay to fix it.
@@ -19,7 +19,7 @@ Speakers: Miheer, Aaron, Rastin. Speak calmly and leave a short pause after each
 > Here is one, listed complete on February 28, 2025. In the 20 months before, its station areas had 63 overflows. In the 20 months after, 118. Across the other station areas, overflows fell.
 > This does not prove the project failed. But none of those overflows was blamed on pumps or power, and the city's reports do not explain the rise.
 
-**Screen:** the rankings on the front page, pointing at Renwick.
+**Screen:** "Ranking by gallons hides repeat overflows" on the front page, pointing at 6768 Renwick Dr.
 
 > Gallon totals hide this. 62.6% of overflows in the monthly reports have no calculated volume. 6768 Renwick Drive: #2 by count, #718 by gallons.
 

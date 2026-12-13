@@ -11,7 +11,7 @@ from xml.sax.saxutils import escape
 import pandas as pd
 
 OUT = Path("docs/feeds")
-SITE = "https://blindspot-hackathon.github.io/Blindspot-Hackathon/"
+SITE = "https://blindspot-hackathon.vercel.app/"
 WINDOW_DAYS = 90
 # The latest fiscal year covered by the annual reports the ledger was read from ends on this day.
 REPORT_AS_OF = date(2026, 6, 30)

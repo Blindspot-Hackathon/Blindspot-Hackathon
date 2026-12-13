@@ -1,4 +1,5 @@
 """Build docs/index.html from the CSVs in data/. Run after analyze.py."""
+from flowcode import went
 import csv, json, os, re
 from collections import Counter, defaultdict
 from datetime import date, timedelta
@@ -266,20 +267,6 @@ area_geo = json.load(open("data/cd_areas.geojson"))
 
 # data for the "check a place" tool and the map controls
 CAUSE_GROUPS = ["station_or_power", "blockage", "pipe_failure", "wet_weather", "other"]
-
-def went(raw):
-    """The city's Flow Location field: 0 contained on site, 1 storm sewer, 2 bayou/ditch/within 5 ft, 3 not stated."""
-    for cell in raw.split(" | "):
-        c = cell.lower().strip()
-        if "not contained" in c:
-            return 1
-        if "contained" in c:
-            return 0
-        if "within 5" in c or "bayou/surface" in c or c == "drainage ditch":
-            return 2
-        if c.startswith("storm sewer") or ("cross" in c and "connection" in c):
-            return 1
-    return 3
 
 raw_of = {(r["sso_id"], r["date"], r["address"]): r["raw"] for r in read("data/overflows.csv")}
 went_all = Counter(went(raw_of[(r["sso_id"], r["date"], r["address"])]) for r in rows)

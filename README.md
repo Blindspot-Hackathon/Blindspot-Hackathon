@@ -1,40 +1,47 @@
 <div align="center">
 
-<img src="assets/hero.svg" width="100%" alt="After the headlines, the sewage kept coming">
+<a href="https://blindspot-hackathon.vercel.app/"><img src="assets/logo.png" width="360" alt="HTXSewer"></a>
 
-[![Live site](https://img.shields.io/badge/live_site-open-ffd166?style=for-the-badge)](https://blindspot-hackathon.github.io/Blindspot-Hackathon/)
-[![Take action](https://img.shields.io/badge/take_action-email_your_council-ff6b5e?style=for-the-badge)](https://blindspot-hackathon.github.io/Blindspot-Hackathon/act.html)
-[![Toolkit](https://img.shields.io/badge/toolkit-flyers_%26_letters-6ec6ff?style=for-the-badge)](https://blindspot-hackathon.github.io/Blindspot-Hackathon/toolkit.html)
+**Sewer follow-through for Houston.** Built for the Blind Spot Hackathon, theme *Neglected*.
 
-![Tests](https://img.shields.io/badge/tests-11_passing-2ea44f) ![Python](https://img.shields.io/badge/Python-pandas_·_pdfplumber-3776ab) ![Web](https://img.shields.io/badge/web-no_framework_·_no_server-f7df1e) ![Data](https://img.shields.io/badge/data-public_records-lightgrey)
+[![live site](https://img.shields.io/badge/live_site-open_HTXSewer-1b8fd2?style=for-the-badge&labelColor=0d2a52)](https://blindspot-hackathon.vercel.app/)
+[![check](https://img.shields.io/badge/check-your_block-c63a2b?style=for-the-badge&labelColor=0d2a52)](https://blindspot-hackathon.vercel.app/check.html)
+[![take](https://img.shields.io/badge/take-action-1d7f49?style=for-the-badge&labelColor=0d2a52)](https://blindspot-hackathon.vercel.app/act.html)
+[![print](https://img.shields.io/badge/print-toolkit-b86413?style=for-the-badge&labelColor=0d2a52)](https://blindspot-hackathon.vercel.app/toolkit.html)
+
+<a href="https://blindspot-hackathon.vercel.app/"><img src="assets/hero.svg" width="100%" alt="Did the fixes actually fix it?"></a>
+
+<img src="assets/stats.svg" width="100%" alt="Key figures">
 
 </div>
 
 ## The problem
 
-Houston agreed in federal court to fix its sewers. The story made the news, and the overflows continued. The records that show what happened are spread across monthly PDFs, annual reports and map layers that few residents will ever open.
+- Houston's city map records hold **18,646 sewage overflows** from May 2021 through April 2026. That is about 10 a day.
+- **62% were on private property**, where residents usually carry the repair cost.
+- A federal court approved a 15-year, roughly $2 billion fix in 2021. The news moved on. The overflows did not stop.
+- What happened since is spread across monthly PDFs, annual reports and map layers that few residents will ever open.
 
 <img src="assets/story.svg" width="100%" alt="Timeline from the settlement to today">
-<img src="assets/news.svg" width="100%" alt="News coverage">
 
-Sources: [Houston Chronicle, March 2021](https://www.pressreader.com/usa/houston-chronicle/20210325/281522228865934) · [May 2026 follow-up](https://www.offthekuff.com/wp/?p=123194) · [EPA announcement](https://www.epa.gov/newsreleases/houston-texas-agrees-implement-comprehensive-measures-aimed-eliminating-sanitary-sewer) · [full importance case](docs/importance.md)
+In the news: [Houston Chronicle, March 2021](https://www.pressreader.com/usa/houston-chronicle/20210325/281522228865934) · [May 2026 follow-up](https://www.offthekuff.com/wp/?p=123194) · [EPA announcement](https://www.epa.gov/newsreleases/houston-texas-agrees-implement-comprehensive-measures-aimed-eliminating-sanitary-sewer) · [the full importance case](docs/importance.md)
 
-<img src="assets/stats.svg" width="100%" alt="Key figures">
-
-## What you can do with it
+## See it
 
 | | |
 |---|---|
-| [<img src="assets/shot-act.png" alt="Take action page">](https://blindspot-hackathon.github.io/Blindspot-Hackathon/act.html) | [<img src="assets/shot-check.png" alt="Check my block page">](https://blindspot-hackathon.github.io/Blindspot-Hackathon/check.html) |
-| **Take action.** Counts near your address, the promised work there, and an email to your council member and legislators, in English or Spanish. | **Check my block.** Overflows within a quarter mile, where they went, and the nearest bacteria monitoring site. |
-| [<img src="assets/shot-toolkit.png" alt="Toolkit page">](https://blindspot-hackathon.github.io/Blindspot-Hackathon/toolkit.html) | [<img src="assets/shot-case.png" alt="Council case sheet">](https://blindspot-hackathon.github.io/Blindspot-Hackathon/case-B.html) |
-| **Toolkit.** Door flyers for 88 neighborhoods with QR codes, a damage notice letter, a public comment, a 311 reminder and a rain check. | **Case sheets.** One printable page set per council district: repeat addresses, station projects, questions to ask. |
+| [<img src="assets/shot-home.png" alt="Overview page">](https://blindspot-hackathon.vercel.app/) | [<img src="assets/shot-check.png" alt="Check my block">](https://blindspot-hackathon.vercel.app/check.html#29.7350,-95.4080) |
+| **Overview.** Every overflow on one map, and each finished project set beside what happened afterwards. | **Check my block.** Overflows within a quarter mile, where they went, their causes and the nearest bacteria monitoring site. |
+| [<img src="assets/shot-city.png" alt="Citywide 3D map">](https://blindspot-hackathon.vercel.app/city.html) | [<img src="assets/shot-act.png" alt="Take action">](https://blindspot-hackathon.vercel.app/act.html#29.7350,-95.4080) |
+| **Citywide map.** Every census tract, in 2D or 3D. | **Take action.** An email to your council member and legislators, already written, in English or Spanish. |
+| [<img src="assets/shot-toolkit.png" alt="Toolkit">](https://blindspot-hackathon.vercel.app/toolkit.html) | [<img src="assets/shot-case.png" alt="Council case sheet">](https://blindspot-hackathon.vercel.app/case-B.html) |
+| **Toolkit.** Door flyers for 88 neighborhoods with QR codes, a damage notice letter, a public comment, a 311 reminder and a rain check. | **Case sheets.** One per council district: repeat addresses, station projects and questions to ask. |
 
-Also: [citywide map](https://blindspot-hackathon.github.io/Blindspot-Hackathon/city.html) · [promise ledger](https://blindspot-hackathon.github.io/Blindspot-Hackathon/ledger.html) (66 projects) · [private sewer line brief](https://blindspot-hackathon.github.io/Blindspot-Hackathon/private.html) · [one-page council brief](https://blindspot-hackathon.github.io/Blindspot-Hackathon/brief.html) · feeds of new records by district.
+Also: [promise ledger](https://blindspot-hackathon.vercel.app/ledger.html) (66 projects) · [private sewer line brief](https://blindspot-hackathon.vercel.app/private.html) · [one-page council brief](https://blindspot-hackathon.vercel.app/brief.html) · [methods](https://blindspot-hackathon.vercel.app/methods.html) · feeds of new records by district.
 
 ## What was promised
 
-<img src="assets/promises.svg" width="100%" alt="Projects listed complete after their first deadline">
+<img src="assets/promises.svg" width="100%" alt="Projects listed complete after their first listed deadline">
 
 ## Where it happens
 
@@ -42,27 +49,38 @@ Also: [citywide map](https://blindspot-hackathon.github.io/Blindspot-Hackathon/c
 
 Outside city service, the site names the certified sewer provider or utility district shown on public maps, where there is one, and the county commissioner.
 
+## Who else works on this, and what we add
+
+| Who | What they publish | What we add |
+|---|---|---|
+| [Houston Public Works](https://www.houstonpublicworks.org/wastewater-cd) | Monthly overflow reports and annual project reports, as PDFs | One dataset, each row naming its PDF and page |
+| City of Houston map server | An operational overflow layer back to 2000 | Plain-language lookup by address, block and district |
+| [Bayou City Waterkeeper](https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/) | Years of monitoring, maps of overflows against income and race, an engineering review | Each project followed to a place and tested against what happened there |
+
+In our searches we did not find a free tool that goes from your address, to the promise, to action. That is not proof none exists.
+
 ## How it works
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#eaf2f9','primaryBorderColor':'#1b8fd2','primaryTextColor':'#0d2a52','lineColor':'#5f6e83'}}}%%
 flowchart LR
-  A[Monthly SSO report PDFs] --> P[Parse and check page totals]
+  A[Monthly SSO report PDFs] --> P[Parse and check report totals]
   B[Annual consent decree reports] --> L[Promise ledger]
-  C[City map layers] --> G[Place every record]
+  C[City map layers] --> G[Place the records]
   D[TCEQ · USGS · NOAA · NCES · Census] --> G
   P --> G
   L --> J[Join projects to station areas]
   G --> J
   J --> S[(Static JSON and feeds)]
   S --> E[One engine shared by pages and tests]
-  E --> W[Act · Check · Toolkit · Case sheets]
+  E --> W[Check · Act · Toolkit · Case sheets]
   R[Daily GitHub Action] --> P
 ```
 
 - **Checked against the source.** Parsed monthly totals are compared with the total each report states, and ledger rows with the text of their cited pages.
-- **Tested twice.** Page counts are recomputed independently in pandas and compared in `tests/`.
+- **Tested twice.** Page counts are recomputed independently in pandas and compared in `tests/` (11 tests).
 - **Honest comparisons.** Before and after changes are set against random station groups, not read as proof of cause.
-- **Private by design.** No server, no accounts. What you type in a letter stays in your browser. An address search is sent to OpenStreetMap.
+- **No server, no accounts.** What you type in a letter stays in your browser. An address search goes to OpenStreetMap. The Spanish switch on pages other than Take Action uses Google Translate.
 
 ## Run it
 
@@ -79,8 +97,7 @@ cd docs && python -m http.server   # open http://localhost:8000
 - A later completion date is not a finding of violation. Listed dates are not independently confirmed.
 - A reported volume of 0 means it was not calculated, not zero gallons.
 - This data does not measure illness or legal compliance.
-- The Spanish text has not been checked by a native speaker. Nothing here is legal advice.
-- We did not find another free tool that joins these records and actions. That is not proof none exists. [Bayou City Waterkeeper](https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/) has long monitored the decree and maps overflows.
+- Spanish text has not been checked by a native speaker. Nothing here is legal advice.
 
 [Technical notes and results](docs/technical.md) · [Data dictionary](docs/data_dictionary.md) · [Why this matters](docs/importance.md)
 

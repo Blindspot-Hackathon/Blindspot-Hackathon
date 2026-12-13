@@ -21,6 +21,7 @@ city = pd.read_csv("data/city/overflows.csv.gz", low_memory=False)
 city["d"] = pd.to_datetime(city.START_DATE, errors="coerce")
 window = city[(city.d >= START) & (city.d < END)].copy()
 window["public"] = window.SYSTEM == "Public System"
+window["private"] = window.SYSTEM == "Private System"  # a few records say neither
 window["water"] = [flow(x) in (1, 2) for x in window.FLOW_LOC]
 
 reports = pd.read_csv("data/overflows.csv").merge(pd.read_csv("data/locations.csv"), on="address", how="left")
@@ -40,7 +41,7 @@ def qr(url):
 
 
 def counts(g):
-    return {"total": len(g), "public": int(g.public.sum()), "private": int((~g.public).sum()), "water": int(g.water.sum())}
+    return {"total": len(g), "public": int(g.public.sum()), "private": int(g.private.sum()), "water": int(g.water.sum())}
 
 
 hoods = {}
