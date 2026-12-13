@@ -24,7 +24,7 @@ textarea{width:100%;height:260px;font:15px/1.5 var(--sans);box-sizing:border-box
 <p class="note noprint">A typed address is sent to OpenStreetMap to find it on the map. A spot you tap is calculated in your browser; map images come from Esri.</p>
 <div id="map" role="region" aria-label="Map. Tap a spot to see the records within a quarter mile."></div>
 <div id="out"></div>
-<p class="note">Sources: City of Houston sewer map server (overflows, city limits, council districts), TCEQ and USGS E. coli results from the Water Quality Portal. Private-property records are shown only as approximate locations. An overflow near you is not proof of a violation, and a bacteria reading cannot be traced to any particular overflow.</p>
+<p class="note">Sources: City of Houston sewer map server (overflows, capital projects, city limits, council districts), TCEQ and USGS E. coli results from the Water Quality Portal. Private-property records are shown only as approximate locations. An overflow near you is not proof of a violation, and a bacteria reading cannot be traced to any particular overflow.</p>
 <script>
 let D, map, layer;
 const $=id=>document.getElementById(id);
@@ -32,6 +32,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const miles=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return Math.hypot(x,y)*3958.8};
 function inRing(x,y,ring){let i=false;for(let j=0,k=ring.length-1;j<ring.length;k=j++){const[a,b]=ring[j],[c,d]=ring[k];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)i=!i}return i}
 function find(fc,lat,lon){return fc.features.find(f=>{const g=f.geometry,P=g.type==='Polygon'?[g.coordinates]:g.coordinates;return P.some(p=>inRing(lon,lat,p[0])&&!p.slice(1).some(h=>inRing(lon,lat,h)))})}
+function toLine(lat,lon,a,b){const k=Math.cos(lat*Math.PI/180),ax=(a[1]-lon)*k,ay=a[0]-lat,dx=(b[1]-lon)*k-ax,dy=b[0]-lat-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));return Math.hypot(ax+t*dx,ay+t*dy)*69.1}
+const projectMiles=(lat,lon,p)=>Math.min(...p.lines.map(l=>l.length<2?miles(lat,lon,l[0][0],l[0][1]):Math.min(...l.slice(1).map((b,i)=>toLine(lat,lon,l[i],b)))));
 function show(lat,lon,label){
   map.setView([lat,lon],15);layer.clearLayers();
   L.circle([lat,lon],{radius:402,color:'#0d2a52',weight:1.5,dashArray:'4 4',fillColor:'#1b8fd2',fillOpacity:.06}).addTo(layer);
@@ -45,6 +47,8 @@ function show(lat,lon,label){
   const w=D.water.map(s=>[miles(lat,lon,s[0],s[1]),s]).sort((a,b)=>a[0]-b[0])[0];
   const inCity=!!find(D.city,lat,lon),dist=find(D.districts,lat,lon),area=find(D.areas,lat,lon);
   const district=dist?dist.properties.DISTRICT:null;
+  const work=D.projects.map(p=>[projectMiles(lat,lon,p),p]).filter(x=>x[0]<=.5).sort((a,b)=>a[0]-b[0]);
+  work.forEach(x=>x[1].lines.forEach(l=>L.polyline(l,{color:'#1d7f49',weight:4,opacity:.75}).addTo(layer)));
   const where=label||`${lat.toFixed(4)}, ${lon.toFixed(4)}`;
   let h=`<h2>${esc(where)}</h2>`;
   if(!inCity)h+=`<p><b>This spot appears to be outside Houston's full-service city limits.</b> A utility district or another city may run the sewers, and the city's records here may be incomplete. Check your water bill for the provider.</p>`;
@@ -55,8 +59,12 @@ function show(lat,lon,label){
   else h+=`<p>No overflow is recorded here in this period. That does not show the pipes are sound.</p>`;
   if(area)h+=`<p>This spot is inside consent decree capacity ${esc(area.properties.name)}${area.properties.status?': '+esc(area.properties.status.toLowerCase()):''}.</p>`;
   if(w){const s=w[1];h+=`<h2>Nearest bacteria monitoring site (${w[0].toFixed(1)} miles)</h2><p>${esc(s[2])}. Latest E. coli result: <b>${s[4].toLocaleString()}</b> on ${s[3]}. Since 2024, ${s[6]} of ${s[5]} samples were above 399, the Texas single-sample recreation criterion. This is a past reading, not today's water.</p>`}
+  h+=`<h2>City sewer work listed within ½ mile</h2>`;
+  if(work.length)h+=`<ul>${work.slice(0,6).map(([d,p])=>`<li><b>${p.stage==='design'?'In design':'Construction'}</b>${p.end?`, listed to finish ${p.end}`:''}: ${esc(p.name)} <span class="note">(${esc(p.id||'no number')}, ${d<.1?'under 0.1':d.toFixed(1)} mi, green on the map)</span></li>`).join('')}</ul>${work.length>6?`<p>${work.length-6} more not shown.</p>`:''}`;
+  else h+=`<p><b>The city's public project map lists no sewer capital project in design or construction within half a mile.</b> Ask your council office whether any is planned.</p>`;
+  h+=`<p class="note">From the city's capital project map. Dates may move, smaller repairs are not listed, and a nearby project does not mean it fixes these overflows.</p>`;
   h+=`<h2>What to do</h2><ul><li>Call <b>311</b> (or 713-837-0311) to report sewage now, and keep the request number.</li><li>Keep children and pets out of standing sewage.</li><li>Pipes on your property are generally the owner's responsibility. Pipes in the public right-of-way belong to Houston Public Works (<a href="https://houstonpublicworks.org/protect-our-pipes">city guidance</a>).</li></ul>`;
-  const letter=`To: Houston City Council Member, ${district?'District '+district:'______'}\n\nI am writing about sewage overflows near ${where}.\n\nCity records show ${n} sanitary sewer overflow${n===1?'':'s'} within a quarter mile from May 2021 through April 2026: ${pub} on the public system and ${n-pub} on private property. Of these, ${wet} entered a storm drain or reached water.${area?` The location is inside consent decree capacity ${area.properties.name}${area.properties.status?' ('+area.properties.status.toLowerCase()+')':''}.`:''}\n\nI ask your office to tell me:\n1. What has been done about these overflows, and what work is scheduled, with dates?\n2. What help is available for residents whose private sewer lines are failing?\n3. Will the city publish private-property overflows alongside its monthly reports?\n\nThank you.\n\nName: ______________________\nAddress or phone: ______________________`;
+  const letter=`To: Houston City Council Member, ${district?'District '+district:'______'}\n\nI am writing about sewage overflows near ${where}.\n\nCity records show ${n} sanitary sewer overflow${n===1?'':'s'} within a quarter mile from May 2021 through April 2026: ${pub} on the public system and ${n-pub} on private property. Of these, ${wet} entered a storm drain or reached water.${area?` The location is inside consent decree capacity ${area.properties.name}${area.properties.status?' ('+area.properties.status.toLowerCase()+')':''}.`:''}\n\n${work.length?`The city's project map lists sewer work within half a mile: ${work.slice(0,3).map(x=>`${x[1].id||'unnumbered'} (${x[1].stage}${x[1].end?', to '+x[1].end:''})`).join('; ')}.`:`The city's project map lists no sewer capital project in design or construction within half a mile.`}\n\nI ask your office to tell me:\n1. What has been done about these overflows, and what work is scheduled, with dates?\n2. What help is available for residents whose private sewer lines are failing?\n3. Will the city publish private-property overflows alongside its monthly reports?\n\nThank you.\n\nName: ______________________\nAddress or phone: ______________________`;
   h+=`<h2>Letter to your council member</h2><textarea id="letter" class="noprint" aria-label="Letter to your council member. You can edit it."></textarea><div id="letterPrint"></div><div class="row noprint"><button class="btn" id="copy">Copy letter</button><button class="btn btn-ghost" onclick="print()">Print one page</button><a href="https://www.houstontx.gov/council/">Council member contacts</a></div>`;
   say('');$('out').innerHTML=h;const t=$('letter');t.value=letter;$('letterPrint').textContent=letter;
   t.oninput=()=>$('letterPrint').textContent=t.value;

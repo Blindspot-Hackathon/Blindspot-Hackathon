@@ -172,6 +172,45 @@ for i, (k, d) in enumerate(top):
     c.text(150 + full, y + 15, f"{d['total']:,}", 14, TEXT2)
 c.save("districts.svg")
 
+def thin(line, tol=0.0012):
+    """Douglas-Peucker, so GitHub's map loads quickly."""
+    if len(line) < 3:
+        return line
+    (x1, y1), (x2, y2) = line[0], line[-1]
+    norm = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** .5
+    gaps = [abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / norm if norm else ((x - x1) ** 2 + (y - y1) ** 2) ** .5
+            for x, y in line]
+    i = max(range(len(line)), key=gaps.__getitem__)
+    return thin(line[:i + 1], tol)[:-1] + thin(line[i:], tol) if gaps[i] > tol else [line[0], line[-1]]
+
+
+shades = ["#eaf2f9", "#b9dbf0", "#6db8e4", "#1b8fd2", "#0f6aa6", "#0d2a52"]
+counts = {k: d["total"] for k, d in tool["districts"].items()}
+features = []
+for f in json.load(open("data/water/council_districts.geojson"))["features"]:
+    k, g = f["properties"]["DISTRICT"], f["geometry"]
+    d = tool["districts"].get(k)
+    if not d:
+        continue
+    polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+    out = []
+    for poly in polys:
+        rings = []
+        for ring in poly:
+            mid = len(ring) // 2
+            r = [[round(x, 4), round(y, 4)] for x, y, *_ in thin([p[:2] for p in ring[:mid + 1]])[:-1] + thin([p[:2] for p in ring[mid:]])]
+            if len(r) >= 4:
+                rings.append(r)
+        if rings:
+            out.append(rings)
+    shade = shades[min(5, int(6 * (d["total"] - min(counts.values())) / (max(counts.values()) - min(counts.values()) + 1)))]
+    features.append({"type": "Feature", "geometry": {"type": "MultiPolygon", "coordinates": out}, "properties": {
+        "title": f"District {k}", "overflows": d["total"], "city system": d["public"],
+        "private property": d["total"] - d["public"], "case sheet": f"{SITE}case-{k}.html",
+        "fill": shade, "fill-opacity": 0.65, "stroke": "#0d2a52", "stroke-width": 1}})
+geo = json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":"))
+projects = base["projects"]
+
 tests = Path("tests/engine.test.mjs").read_text().count('\ntest("')
 rows = ledger.project_id.nunique()
 
@@ -209,12 +248,38 @@ readme = f"""<div align="center">
 
 In the news: [Houston Chronicle, March 2021](https://www.pressreader.com/usa/houston-chronicle/20210325/281522228865934) · [May 2026 follow-up](https://www.offthekuff.com/wp/?p=123194) · [EPA announcement](https://www.epa.gov/newsreleases/houston-texas-agrees-implement-comprehensive-measures-aimed-eliminating-sanitary-sewer) · [the full importance case](docs/importance.md)
 
+## Try it in one minute
+
+<details>
+<summary><b>1. Check a street</b></summary>
+
+Open [Check my block at this spot]({SITE}check.html#29.7350,-95.4080), or type any Houston address. Read the counts, the causes, the listed city work and the ready letter.
+</details>
+
+<details>
+<summary><b>2. Write to the people responsible</b></summary>
+
+Open [Take action]({SITE}act.html#29.7350,-95.4080). It picks the representatives for that spot and drafts the email in English or Spanish.
+</details>
+
+<details>
+<summary><b>3. Hold a promise to account</b></summary>
+
+Open the [promise ledger]({SITE}ledger.html). Each row names the report and page it came from.
+</details>
+
+<details>
+<summary><b>4. Take it to a meeting or a door</b></summary>
+
+Open a [council case sheet]({SITE}case-B.html) or print a neighborhood flyer from the [toolkit]({SITE}toolkit.html).
+</details>
+
 ## See it
 
 | | |
 |---|---|
 | [<img src="assets/shot-home.png" alt="Overview page">]({SITE}) | [<img src="assets/shot-check.png" alt="Check my block">]({SITE}check.html#29.7350,-95.4080) |
-| **Overview.** Every overflow on one map, and each finished project set beside what happened afterwards. | **Check my block.** Overflows within a quarter mile, where they went, their causes and the nearest bacteria monitoring site. |
+| **Overview.** Every overflow on one map, and each finished project set beside what happened afterwards. | **Check my block.** Overflows within a quarter mile, where they went, their causes, city sewer work listed nearby and the nearest bacteria monitoring site. |
 | [<img src="assets/shot-city.png" alt="Citywide 3D map">]({SITE}city.html) | [<img src="assets/shot-act.png" alt="Take action">]({SITE}act.html#29.7350,-95.4080) |
 | **Citywide map.** Every census tract, in 2D or 3D. | **Take action.** An email to your council member and legislators, already written, in English or Spanish. |
 | [<img src="assets/shot-toolkit.png" alt="Toolkit">]({SITE}toolkit.html) | [<img src="assets/shot-case.png" alt="Council case sheet">]({SITE}case-B.html) |
@@ -230,6 +295,12 @@ Also: [promise ledger]({SITE}ledger.html) ({rows} projects) · [private sewer li
 
 <img src="assets/districts.svg" width="100%" alt="Overflows by council district">
 
+**Explore it here.** Drag, zoom and click a district. Darker means more overflows.
+
+```geojson
+{geo}
+```
+
 Outside city service, the site names the certified sewer provider or utility district shown on public maps, where there is one, and the county commissioner.
 
 ## Who else works on this, and what we add
@@ -237,10 +308,79 @@ Outside city service, the site names the certified sewer provider or utility dis
 | Who | What they publish | What we add |
 |---|---|---|
 | [Houston Public Works](https://www.houstonpublicworks.org/wastewater-cd) | Monthly overflow reports and annual project reports, as PDFs | One dataset, each row naming its PDF and page |
-| City of Houston map server | An operational overflow layer back to 2000 | Plain-language lookup by address, block and district |
+| City of Houston map server | An overflow layer back to 2000 and a capital project layer, built for map users | Plain-language lookup by address, block and district, with nearby work listed |
+| [Houston 311](https://www.houstontx.gov/311/) | Takes reports of sewage and tracks requests | What happened around that address before, and who to write next |
 | [Bayou City Waterkeeper](https://bayoucitywaterkeeper.org/justice-in-the-sewers-hub/) | Years of monitoring, maps of overflows against income and race, an engineering review | Each project followed to a place and tested against what happened there |
 
 In our searches we did not find a free tool that goes from your address, to the promise, to action. That is not proof none exists.
+
+## Judging guide
+
+One section for each thing the rubric asks. Click to open.
+
+<details>
+<summary><b>Gate: would the world be meaningfully better?</b></summary>
+
+- Raw sewage in homes, yards and bayous is a public health and property problem ([EPA](https://www.epa.gov/npdes/sanitary-sewer-overflows-ssos)).
+- If widely used, residents could see the record for their own street, report it, ask for dated work and organize around repeat locations.
+- The tool does not fix pipes. It shortens the path from a record to a request.
+</details>
+
+<details>
+<summary><b>Importance</b></summary>
+
+- **{total:,}** overflows in city map records in five years, about {per_day:.0f} a day.
+- **{private:,}** of them on private property.
+- A court-approved program of roughly $2 billion depends on follow-through over 15 years.
+- [Full case with sources](docs/importance.md)
+</details>
+
+<details>
+<summary><b>Neglectedness: who else, and what we searched</b></summary>
+
+- We looked at Houston Public Works reports, the city map server, Houston 311, Bayou City Waterkeeper and news coverage.
+- Waterkeeper does serious monitoring and analysis. We build on the same problem and do not claim to be first to map it.
+- We did not find a free tool that goes from an address, to the promise, to action. That is not proof none exists.
+- The headlines came in 2021. The follow-up sits in PDFs.
+</details>
+
+<details>
+<summary><b>Build: what works today</b></summary>
+
+- A live site with address lookup, 2D and 3D maps, a promise ledger, letters, flyers, case sheets and feeds.
+- {len(monthly):,} overflows parsed from monthly report PDFs, {rows} projects from annual reports and {len(projects)} city sewer projects in design or construction.
+- A daily job checks for new monthly reports. {tests} automated tests run on the page logic.
+</details>
+
+<details>
+<summary><b>Honesty: what it cannot say</b></summary>
+
+- It cannot show that a project caused a change, or that any date is a violation.
+- It cannot measure illness, and it does not estimate volumes the city did not calculate.
+- Some stations and addresses could not be placed on the map, and the pages say so.
+- No residents or council offices have tested it yet. Spanish has not had a native review.
+</details>
+
+<details>
+<summary><b>The key phrase: After the headlines</b></summary>
+
+The settlement was news. The years of work it promised are not. HTXSewer picks up where the coverage stopped and follows each promise to a place.
+</details>
+
+<details>
+<summary><b>Why a weekend was enough, and what comes next</b></summary>
+
+- The records are already public, and the site is static, so the work was joining, checking and explaining them.
+- Next: test with residents on repeat blocks, get one council office to use a case sheet, complete a Spanish review and ask the city to publish private-property records monthly.
+</details>
+
+<details>
+<summary><b>Disclosures</b></summary>
+
+- Code, graphics and text were drafted with Claude (Anthropic).
+- The public [commit history](https://github.com/Blindspot-Hackathon/Blindspot-Hackathon/commits/main) starts on 12 December 2026.
+- Third-party data and libraries are named on the pages that use them.
+</details>
 
 ## How it works
 

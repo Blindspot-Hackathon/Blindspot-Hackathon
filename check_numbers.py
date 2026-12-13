@@ -85,16 +85,22 @@ README = [
     f"{held['hits_in_top']} of the top {held['top']} addresses had another overflow",
     f"against {pct0(float(held['base_rate']))} of all {int(held['addresses_known']):,} known addresses",
     f"Plain counting of all past overflows scored {plain}",
-    f"its 12-month share was {pct0(float(window('LS-20', False)['share_of_random_groups_as_extreme']))}",
-    f"{sum(1 for p in projects.values() if p['ls_names'])} projects were tested".replace("6 projects", "six projects"),
 ]
-for pid in sorted(p for p in projects if projects[p]["ls_names"]):
-    w = window(pid)
-    names = len(projects[pid]["ls_names"].split(";"))
-    README.append(f"| {pid} | {names} of {station_map[pid]} | {w['before']} to {w['after']} |")
-    README.append(f"| {share_text(float(w['share_of_random_groups_as_extreme']))} |")
-    if pid in ("LS-06", "LS-09", "LS-10", "LS-16"):
-        README.append(f"| {elsewhere(pid, 'before'):,} to {elsewhere(pid, 'after'):,} |")
+# Sensitivity paragraph in the technical notes
+sens = json.load(open("data/sensitivity.json"))
+lo = {r["period"]: r for r in sens["location"] if r["project"] == "LS-06"}
+ls06w = window("LS-06")
+README.append(f"from {ls06w['before']} before and {ls06w['after']} after at the original points")
+README.append(f"to {lo['before']['shift_100m_min']}\u2013{lo['before']['shift_100m_max']} before and {lo['after']['shift_100m_min']}\u2013{lo['after']['shift_100m_max']} after")
+vol = {r["period"]: r for r in sens["volume"] if r["project"] == "LS-06"}
+README.append(f"{vol['before']['calculated']} of {vol['before']['events']} before and {vol['after']['calculated']} of {vol['after']['events']} after records")
+wet = {(r["threshold_inches"], r["period"]): r for r in sens["rainfall"] if r["project"] == "LS-06" and r["type"] == "wet"}
+for t in (0.25, 0.5, 1.0):
+    b_, a_ = wet[(t, "before")], wet[(t, "after")]
+    README.append(f"{b_['per_day']:.3f} \u2192 {a_['per_day']:.3f}")
+f = [r for r in sens["forecast"] if r["variant"] == "as_written"]
+README.append(f"{f[0]['hits_in_top']}, {f[1]['hits_in_top']} and {f[2]['hits_in_top']} of the top 100")
+README.append(f"versus baseline rates of {pct1(f[0]['base_rate'])}, {pct1(f[1]['base_rate'])} and {pct1(f[2]['base_rate'])}")
 if station_overflows_near("LS-06"):
     README.append("LS-06 HAS station overflows: rewrite the 'not a test' paragraph")
 ls22 = next(r for r in ledger if r["project_id"] == "LS-22")
