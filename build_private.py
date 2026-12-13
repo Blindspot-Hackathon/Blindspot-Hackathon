@@ -33,7 +33,7 @@ page = f"""<!doctype html>
 <title>Private sewer lines: the part of the problem left out</title>
 <style>main.page{{max-width:860px}}table{{border-collapse:collapse;width:100%;margin:6px 0 14px}}
 td,th{{border:1px solid #bbb;padding:3px 7px;text-align:right}}td:first-child,th:first-child{{text-align:left}}h1{{font-size:1.5em}}h2{{font-size:1.1em;margin:1.2em 0 .3em}}
-@media print{{.noprint{{display:none}}body{{font-size:11px}}}}</style>
+@media print{{@page{{margin:12mm}}.noprint{{display:none}}body,body.htx{{font-size:10.5px}}body td,body th{{padding:1px 6px!important;line-height:1.3}}body h1{{font-size:1.35em}}body h2{{margin:.6em 0 .2em}}body p,body ul{{margin:.3em 0}}}}</style>
 <p class="noprint"><button class="btn btn-ghost btn-sm" onclick="print()">Print</button></p>
 <h1>Most recorded overflows are on private property</h1>
 <p><b>{private:,} of {total:,}</b> overflows in the city's records from May 2021 through April 2026 ({private / total:.0%}) are marked as being on the private system.
