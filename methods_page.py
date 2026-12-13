@@ -269,4 +269,4 @@ def build(c):
     s8 = sec(8, N, "Limits", "What this cannot show.", "Plain limits, so nobody reads more into the numbers than is there.", body8)
 
     detail = ""
-    return "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Methods and limits</title>" + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + detail + "</html>"
+    return "<html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Methods and limits</title>" + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + detail + "</html>"
