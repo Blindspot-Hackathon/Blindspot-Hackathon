@@ -105,14 +105,7 @@ def verdict(pid):
     r = [x for x in placebo if x["project_id"] == pid][-1]
     share = float(r["share_of_random_groups_as_extreme"])
     word = "rose" if int(r["after"]) >= int(r["before"]) else "fell"
-    tested = sorted({x["project_id"] for x in placebo})
-    strong = all(float(x["share_of_random_groups_as_extreme"]) < 0.05 / len(tested) for x in placebo if x["project_id"] == pid)
-    if strong:
-        verdict = "This change is unusual in both time windows."
-    elif share < 0.05:
-        verdict = f"Borderline. {len(tested)} projects were tested, and a result like this can arise by chance."
-    else:
-        verdict = "This change could easily be ordinary variation."
+    verdict = "This is a descriptive comparison, not a test of the station work or a formal significance test."
     often = "Fewer than 1 in 1,000" if share < 0.001 else f"{share:.0%}"
     return verdict, f"{often} of random groups of other stations {word} at least this much.", r
 
@@ -829,9 +822,9 @@ full_steps = ("<details class='more'><summary>Every technical step, in full</sum
         f"<b>Before and after.</b> For each completed project with an exact date, we count overflows in its stations' service areas over equal "
         f"windows before and after the listed completion date: up to 24 months, and at least 12 months, each side. Days are split into wet and dry: "
         f"a wet day had at least {WET_INCHES} inches of rain, averaged over the two airports, over that day and the two days before. "
-        "The same counts for all other service areas are shown beside each project.",
+        "The same counts for other mapped service areas are shown beside each project; unmatched locations and days with incomplete rainfall data are excluded.",
         f"<b>Random-group test.</b> For each project we drew 5,000 random groups of other stations whose overflows before were within 15% of the "
-        f"project's, and asked how often their change was at least as large. {len(tested)} projects were tested, so one unusual result can arise "
+        f"project's, using only prior overflow counts, and asked how often their change was at least as large. These groups can differ in size, geography and infrastructure; the result is descriptive, not a p-value. {len(tested)} projects were tested, so one unusual result can arise "
         "by chance. The draw uses a fixed seed, so reruns give the same result.",
         "<b>Rankings.</b> Addresses ranked by number of overflows and by reported gallons, to show how much the gallon ranking leaves out.",
         f"<b>Where it may happen again.</b> Addresses are scored by past overflows, recent ones weighted more. The weighting was chosen on "

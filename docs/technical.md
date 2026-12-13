@@ -28,16 +28,7 @@ Seven are listed as completed after the deadline first shown for them, allowing 
 - 7,712 overflows (98.7%) were placed inside a lift station service area.
 - A random sample of 50 rows matched the PDF page text (automated check, `data/spot_check.csv`).
 
-| Project | Stations matched | Before to after | All other areas | Random groups as extreme |
-|---|---|---|---|---|
-| LS-06 | 3 of 3 | 63 to 118 | 2,574 to 2,227 | under 0.1% |
-| LS-09 | 5 of 5 | 44 to 39 | 2,775 to 3,074 | 36% |
-| LS-10 | 4 of 4 | 21 to 28 | 2,522 to 3,196 | 50% |
-| LS-16 | 4 of 6 | 31 to 19 | 2,296 to 1,783 | 34% |
-| LS-19 | 6 of 6 | 24 to 13 | 2,580 to 2,446 | 16% |
-| LS-20 | 5 of 5 | 22 to 8 | 2,797 to 3,105 | 3% |
-
-Only LS-06 stands out in both the 12-month and longer windows. LS-20 is borderline: its 12-month share was 22%, and six projects were tested. Nothing here shows cause.
+Project comparisons and their current descriptive benchmarks are generated from `data/placebo.csv`. Comparison groups are selected using pre-completion counts from areas with at least one pre-completion overflow, and need not match projects in station count, geography, rainfall or infrastructure. Several projects and windows were examined. These benchmarks are not p-values and do not establish cause.
 
 **This is not a test of the station work.** None of the LS-06 overflows in either window was attributed to a pump, lift station or power problem. Across all 7,810 overflows, 239 name a station, pump or power problem (including treatment plants). The listed completion dates are unconfirmed. LS-05, LS-08, CP-09 and CP-10 are not compared because their stations were not found on the city map.
 
@@ -102,3 +93,16 @@ Limits:
 
 - E. coli results come from TCEQ and USGS through the Water Quality Portal. A reading is not attributed to any overflow and is not a current condition.
 - A typed address is sent to OpenStreetMap's search service.
+
+## Additional interpretation limits
+
+Rainfall windows with missing daily observations are excluded from wet/dry comparisons; the citywide gauge average can still miss local storms. Unmapped events are excluded from the other-area counts. Polygon boundaries and geocoding can introduce location error, and LS-16 has two unmatched stations. Unknown spill volumes are not zero: show the share with calculated volume when comparing gallons or volume thresholds. The repeat-address evaluation covers only addresses previously recorded, and spelling variants can split locations; it does not measure first-time overflow prediction.
+
+## Sensitivity checks
+
+Run `python3 sensitivity.py` after `analyze.py`; results are in `data/sensitivity.json` and the pipeline rebuilds them. These are exploratory scenarios, not confidence intervals or causal estimates.
+
+- **Location:** Shift every geocoded event 100 m in each of four cardinal directions and recompute each project's longer-window counts. LS-06 changes from 63 before and 118 after at the original points to 62–65 before and 112–119 after across the four shifts. This does not model the true distribution of geocoding errors, recover unmatched events, or resolve missing station polygons. For LS-16 two of six stations remain unmatched.
+- **Rainfall:** At 0.25, 0.5 and 1 inch of three-day airport-average rainfall, LS-06 wet-day overflow rates per day are respectively 0.102 → 0.182, 0.116 → 0.169, and 0.124 → 0.113. The direction of that wet-day comparison changes with the threshold. Days without a complete three-day series are excluded; an average of available gauges can still miss local storms or missing individual gauge readings.
+- **Repeat addresses:** In test years ending October 2024, 2025 and 2026, 34, 33 and 32 of the top 100 previously known addresses repeated, versus baseline rates of 6.9%, 7.0% and 5.4%. Each test uses the best weight chosen on the preceding year only. Conservative normalization of punctuation and common street types gives the same results; it cannot reliably resolve all alternate spellings, different units or first-time locations. Earlier test years also overlap periods used in development and should be viewed as retrospective checks, not newly prospective validation.
+- **Volume:** For LS-06, 25 of 63 before and 38 of 118 after records have calculated volumes. The JSON includes corresponding counts for all compared projects; missing volumes cannot be recovered from these records.

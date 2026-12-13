@@ -11,7 +11,8 @@ from datetime import date, timedelta
 WET_INCHES = 0.5   # total over the overflow day and the two days before
 
 def read(path):
-    return list(csv.DictReader(open(path, encoding="utf-8-sig")))
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
 
 def key(a):
     return " ".join(a.upper().split())
@@ -33,7 +34,8 @@ def wet_days(path):
         if r["PRCP"].strip():
             daily[date.fromisoformat(r["DATE"])].append(float(r["PRCP"]))
     mean = {d: sum(v) / len(v) for d, v in daily.items()}
-    return {d: sum(mean.get(d - timedelta(k), 0) for k in range(3)) >= WET_INCHES for d in mean}
+    return {d: sum(mean[d - timedelta(k)] for k in range(3)) >= WET_INCHES
+            for d in mean if all(d - timedelta(k) in mean for k in range(3))}
 
 def months(a, b):
     return (b - a).days / 30.44
@@ -77,7 +79,7 @@ def main():
             for kind, flag in (("wet", True), ("dry", False)):
                 n_days = sum(1 for d in days if wet.get(d) is flag)
                 here = sum(1 for e in events if e["area"] in group and a <= e["day"] < b and wet.get(e["day"]) is flag)
-                rest = sum(1 for e in events if e["area"] not in group and a <= e["day"] < b and wet.get(e["day"]) is flag)
+                rest = sum(1 for e in events if e["area"] and e["area"] not in group and a <= e["day"] < b and wet.get(e["day"]) is flag)
                 out.append([p["project_id"], "; ".join(sorted(group)), done, period, kind, round(months(a, b), 1), n_days,
                             here, rest, round(here / n_days, 4) if n_days else "", round(rest / n_days, 3) if n_days else ""])
     with open("data/before_after.csv", "w", newline="", encoding="utf-8") as f:

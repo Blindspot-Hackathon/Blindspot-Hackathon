@@ -23,18 +23,24 @@ def main():
                        [r for r in rows if done < date.fromisoformat(r["date"]) <= done + timedelta(span)]]
             before, after = (Counter(r["area"] for r in w) for w in windows)
             hb, ha = sum(before[n] for n in group), sum(after[n] for n in group)
+            if hb == 0:
+                raise ValueError(f"Cannot match {p['project_id']} to a positive baseline when its baseline is zero")
             rng, ratios, pool = random.Random(1), [], list(areas)
-            while len(ratios) < DRAWS:
+            attempts = 0
+            while len(ratios) < DRAWS and attempts < DRAWS * 100:
+                attempts += 1
                 rng.shuffle(pool)
                 b = a = 0
                 for n in pool:
-                    if b + before[n] > hb * 1.15 or not before[n] + after[n]:
+                    if b + before[n] > hb * 1.15 or not before[n]:
                         continue
                     b, a = b + before[n], a + after[n]
                     if b >= hb * 0.85:
                         break
                 if b >= hb * 0.85:
                     ratios.append((a + 0.5) / (b + 0.5))
+            if len(ratios) < DRAWS:
+                raise RuntimeError(f"Unable to construct comparison groups for {p['project_id']}; check the baseline and matching tolerance")
             seen = (ha + 0.5) / (hb + 0.5)
             extreme = sum((x >= seen) if ha >= hb else (x <= seen) for x in ratios) / DRAWS
             measured = [sum(r["area"] in group and r["zero_flag"] == "0" for r in w) for w in windows]

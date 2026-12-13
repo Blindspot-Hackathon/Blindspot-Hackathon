@@ -1,0 +1,898 @@
+{
+  "forecast": [
+    {
+      "variant": "as_written",
+      "test_start": "2023-11-01",
+      "test_end_exclusive": "2024-11-01",
+      "tuning_start": "2022-11-01",
+      "half_life_days": 730,
+      "addresses_known": 2430,
+      "hits_in_top": 34,
+      "top": 100,
+      "hit_rate": 0.34,
+      "base_rate": 0.069
+    },
+    {
+      "variant": "as_written",
+      "test_start": "2024-11-01",
+      "test_end_exclusive": "2025-11-01",
+      "tuning_start": "2023-11-01",
+      "half_life_days": 730,
+      "addresses_known": 3610,
+      "hits_in_top": 33,
+      "top": 100,
+      "hit_rate": 0.33,
+      "base_rate": 0.07
+    },
+    {
+      "variant": "as_written",
+      "test_start": "2025-11-01",
+      "test_end_exclusive": "2026-11-01",
+      "tuning_start": "2024-11-01",
+      "half_life_days": 730,
+      "addresses_known": 4770,
+      "hits_in_top": 32,
+      "top": 100,
+      "hit_rate": 0.32,
+      "base_rate": 0.054
+    },
+    {
+      "variant": "normalized",
+      "test_start": "2023-11-01",
+      "test_end_exclusive": "2024-11-01",
+      "tuning_start": "2022-11-01",
+      "half_life_days": 730,
+      "addresses_known": 2430,
+      "hits_in_top": 34,
+      "top": 100,
+      "hit_rate": 0.34,
+      "base_rate": 0.069
+    },
+    {
+      "variant": "normalized",
+      "test_start": "2024-11-01",
+      "test_end_exclusive": "2025-11-01",
+      "tuning_start": "2023-11-01",
+      "half_life_days": 730,
+      "addresses_known": 3610,
+      "hits_in_top": 33,
+      "top": 100,
+      "hit_rate": 0.33,
+      "base_rate": 0.07
+    },
+    {
+      "variant": "normalized",
+      "test_start": "2025-11-01",
+      "test_end_exclusive": "2026-11-01",
+      "tuning_start": "2024-11-01",
+      "half_life_days": 730,
+      "addresses_known": 4770,
+      "hits_in_top": 32,
+      "top": 100,
+      "hit_rate": 0.32,
+      "base_rate": 0.054
+    }
+  ],
+  "rainfall": [
+    {
+      "project": "LS-06",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 196,
+      "overflows": 20,
+      "per_day": 0.102
+    },
+    {
+      "project": "LS-06",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 414,
+      "overflows": 43,
+      "per_day": 0.1039
+    },
+    {
+      "project": "LS-06",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 146,
+      "overflows": 17,
+      "per_day": 0.1164
+    },
+    {
+      "project": "LS-06",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 464,
+      "overflows": 46,
+      "per_day": 0.0991
+    },
+    {
+      "project": "LS-06",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 97,
+      "overflows": 12,
+      "per_day": 0.1237
+    },
+    {
+      "project": "LS-06",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 513,
+      "overflows": 51,
+      "per_day": 0.0994
+    },
+    {
+      "project": "LS-06",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 187,
+      "overflows": 34,
+      "per_day": 0.1818
+    },
+    {
+      "project": "LS-06",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 423,
+      "overflows": 84,
+      "per_day": 0.1986
+    },
+    {
+      "project": "LS-06",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 154,
+      "overflows": 26,
+      "per_day": 0.1688
+    },
+    {
+      "project": "LS-06",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 456,
+      "overflows": 92,
+      "per_day": 0.2018
+    },
+    {
+      "project": "LS-06",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 80,
+      "overflows": 9,
+      "per_day": 0.1125
+    },
+    {
+      "project": "LS-06",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 530,
+      "overflows": 109,
+      "per_day": 0.2057
+    },
+    {
+      "project": "LS-09",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 235,
+      "overflows": 18,
+      "per_day": 0.0766
+    },
+    {
+      "project": "LS-09",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 495,
+      "overflows": 26,
+      "per_day": 0.0525
+    },
+    {
+      "project": "LS-09",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 189,
+      "overflows": 16,
+      "per_day": 0.0847
+    },
+    {
+      "project": "LS-09",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 541,
+      "overflows": 28,
+      "per_day": 0.0518
+    },
+    {
+      "project": "LS-09",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 115,
+      "overflows": 9,
+      "per_day": 0.0783
+    },
+    {
+      "project": "LS-09",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 615,
+      "overflows": 35,
+      "per_day": 0.0569
+    },
+    {
+      "project": "LS-09",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 229,
+      "overflows": 13,
+      "per_day": 0.0568
+    },
+    {
+      "project": "LS-09",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 501,
+      "overflows": 26,
+      "per_day": 0.0519
+    },
+    {
+      "project": "LS-09",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 178,
+      "overflows": 7,
+      "per_day": 0.0393
+    },
+    {
+      "project": "LS-09",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 552,
+      "overflows": 32,
+      "per_day": 0.058
+    },
+    {
+      "project": "LS-09",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 95,
+      "overflows": 5,
+      "per_day": 0.0526
+    },
+    {
+      "project": "LS-09",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 635,
+      "overflows": 34,
+      "per_day": 0.0535
+    },
+    {
+      "project": "LS-10",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 217,
+      "overflows": 6,
+      "per_day": 0.0276
+    },
+    {
+      "project": "LS-10",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 513,
+      "overflows": 15,
+      "per_day": 0.0292
+    },
+    {
+      "project": "LS-10",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 162,
+      "overflows": 4,
+      "per_day": 0.0247
+    },
+    {
+      "project": "LS-10",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 568,
+      "overflows": 17,
+      "per_day": 0.0299
+    },
+    {
+      "project": "LS-10",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 93,
+      "overflows": 2,
+      "per_day": 0.0215
+    },
+    {
+      "project": "LS-10",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 637,
+      "overflows": 19,
+      "per_day": 0.0298
+    },
+    {
+      "project": "LS-10",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 230,
+      "overflows": 15,
+      "per_day": 0.0652
+    },
+    {
+      "project": "LS-10",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 500,
+      "overflows": 13,
+      "per_day": 0.026
+    },
+    {
+      "project": "LS-10",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 177,
+      "overflows": 7,
+      "per_day": 0.0395
+    },
+    {
+      "project": "LS-10",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 553,
+      "overflows": 21,
+      "per_day": 0.038
+    },
+    {
+      "project": "LS-10",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 99,
+      "overflows": 4,
+      "per_day": 0.0404
+    },
+    {
+      "project": "LS-10",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 631,
+      "overflows": 24,
+      "per_day": 0.038
+    },
+    {
+      "project": "LS-16",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 169,
+      "overflows": 13,
+      "per_day": 0.0769
+    },
+    {
+      "project": "LS-16",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 319,
+      "overflows": 18,
+      "per_day": 0.0564
+    },
+    {
+      "project": "LS-16",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 129,
+      "overflows": 11,
+      "per_day": 0.0853
+    },
+    {
+      "project": "LS-16",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 359,
+      "overflows": 20,
+      "per_day": 0.0557
+    },
+    {
+      "project": "LS-16",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 78,
+      "overflows": 7,
+      "per_day": 0.0897
+    },
+    {
+      "project": "LS-16",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 410,
+      "overflows": 24,
+      "per_day": 0.0585
+    },
+    {
+      "project": "LS-16",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 141,
+      "overflows": 5,
+      "per_day": 0.0355
+    },
+    {
+      "project": "LS-16",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 347,
+      "overflows": 14,
+      "per_day": 0.0403
+    },
+    {
+      "project": "LS-16",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 118,
+      "overflows": 5,
+      "per_day": 0.0424
+    },
+    {
+      "project": "LS-16",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 370,
+      "overflows": 14,
+      "per_day": 0.0378
+    },
+    {
+      "project": "LS-16",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 63,
+      "overflows": 1,
+      "per_day": 0.0159
+    },
+    {
+      "project": "LS-16",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 425,
+      "overflows": 18,
+      "per_day": 0.0424
+    },
+    {
+      "project": "LS-19",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 199,
+      "overflows": 4,
+      "per_day": 0.0201
+    },
+    {
+      "project": "LS-19",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 425,
+      "overflows": 20,
+      "per_day": 0.0471
+    },
+    {
+      "project": "LS-19",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 150,
+      "overflows": 2,
+      "per_day": 0.0133
+    },
+    {
+      "project": "LS-19",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 474,
+      "overflows": 22,
+      "per_day": 0.0464
+    },
+    {
+      "project": "LS-19",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 99,
+      "overflows": 2,
+      "per_day": 0.0202
+    },
+    {
+      "project": "LS-19",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 525,
+      "overflows": 22,
+      "per_day": 0.0419
+    },
+    {
+      "project": "LS-19",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 193,
+      "overflows": 6,
+      "per_day": 0.0311
+    },
+    {
+      "project": "LS-19",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 431,
+      "overflows": 7,
+      "per_day": 0.0162
+    },
+    {
+      "project": "LS-19",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 160,
+      "overflows": 5,
+      "per_day": 0.0312
+    },
+    {
+      "project": "LS-19",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 464,
+      "overflows": 8,
+      "per_day": 0.0172
+    },
+    {
+      "project": "LS-19",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 80,
+      "overflows": 2,
+      "per_day": 0.025
+    },
+    {
+      "project": "LS-19",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 544,
+      "overflows": 11,
+      "per_day": 0.0202
+    },
+    {
+      "project": "LS-20",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 235,
+      "overflows": 5,
+      "per_day": 0.0213
+    },
+    {
+      "project": "LS-20",
+      "period": "before",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 495,
+      "overflows": 17,
+      "per_day": 0.0343
+    },
+    {
+      "project": "LS-20",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 189,
+      "overflows": 2,
+      "per_day": 0.0106
+    },
+    {
+      "project": "LS-20",
+      "period": "before",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 541,
+      "overflows": 20,
+      "per_day": 0.037
+    },
+    {
+      "project": "LS-20",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 115,
+      "overflows": 2,
+      "per_day": 0.0174
+    },
+    {
+      "project": "LS-20",
+      "period": "before",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 615,
+      "overflows": 20,
+      "per_day": 0.0325
+    },
+    {
+      "project": "LS-20",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "wet",
+      "days": 229,
+      "overflows": 2,
+      "per_day": 0.0087
+    },
+    {
+      "project": "LS-20",
+      "period": "after",
+      "threshold_inches": 0.25,
+      "type": "dry",
+      "days": 501,
+      "overflows": 6,
+      "per_day": 0.012
+    },
+    {
+      "project": "LS-20",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "wet",
+      "days": 178,
+      "overflows": 2,
+      "per_day": 0.0112
+    },
+    {
+      "project": "LS-20",
+      "period": "after",
+      "threshold_inches": 0.5,
+      "type": "dry",
+      "days": 552,
+      "overflows": 6,
+      "per_day": 0.0109
+    },
+    {
+      "project": "LS-20",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "wet",
+      "days": 95,
+      "overflows": 2,
+      "per_day": 0.0211
+    },
+    {
+      "project": "LS-20",
+      "period": "after",
+      "threshold_inches": 1.0,
+      "type": "dry",
+      "days": 635,
+      "overflows": 6,
+      "per_day": 0.0094
+    }
+  ],
+  "location": [
+    {
+      "project": "LS-06",
+      "period": "before",
+      "baseline": 63,
+      "shift_100m_min": 62,
+      "shift_100m_max": 65,
+      "unmapped_all_areas": 34
+    },
+    {
+      "project": "LS-06",
+      "period": "after",
+      "baseline": 118,
+      "shift_100m_min": 112,
+      "shift_100m_max": 119,
+      "unmapped_all_areas": 41
+    },
+    {
+      "project": "LS-09",
+      "period": "before",
+      "baseline": 44,
+      "shift_100m_min": 38,
+      "shift_100m_max": 47,
+      "unmapped_all_areas": 33
+    },
+    {
+      "project": "LS-09",
+      "period": "after",
+      "baseline": 39,
+      "shift_100m_min": 30,
+      "shift_100m_max": 41,
+      "unmapped_all_areas": 48
+    },
+    {
+      "project": "LS-10",
+      "period": "before",
+      "baseline": 21,
+      "shift_100m_min": 17,
+      "shift_100m_max": 21,
+      "unmapped_all_areas": 22
+    },
+    {
+      "project": "LS-10",
+      "period": "after",
+      "baseline": 28,
+      "shift_100m_min": 26,
+      "shift_100m_max": 31,
+      "unmapped_all_areas": 42
+    },
+    {
+      "project": "LS-16",
+      "period": "before",
+      "baseline": 31,
+      "shift_100m_min": 29,
+      "shift_100m_max": 31,
+      "unmapped_all_areas": 32
+    },
+    {
+      "project": "LS-16",
+      "period": "after",
+      "baseline": 19,
+      "shift_100m_min": 18,
+      "shift_100m_max": 20,
+      "unmapped_all_areas": 33
+    },
+    {
+      "project": "LS-19",
+      "period": "before",
+      "baseline": 24,
+      "shift_100m_min": 20,
+      "shift_100m_max": 25,
+      "unmapped_all_areas": 32
+    },
+    {
+      "project": "LS-19",
+      "period": "after",
+      "baseline": 13,
+      "shift_100m_min": 13,
+      "shift_100m_max": 14,
+      "unmapped_all_areas": 44
+    },
+    {
+      "project": "LS-20",
+      "period": "before",
+      "baseline": 22,
+      "shift_100m_min": 20,
+      "shift_100m_max": 23,
+      "unmapped_all_areas": 33
+    },
+    {
+      "project": "LS-20",
+      "period": "after",
+      "baseline": 8,
+      "shift_100m_min": 7,
+      "shift_100m_max": 8,
+      "unmapped_all_areas": 48
+    }
+  ],
+  "volume": [
+    {
+      "project": "LS-06",
+      "period": "before",
+      "events": 63,
+      "calculated": 25
+    },
+    {
+      "project": "LS-06",
+      "period": "after",
+      "events": 118,
+      "calculated": 38
+    },
+    {
+      "project": "LS-09",
+      "period": "before",
+      "events": 44,
+      "calculated": 13
+    },
+    {
+      "project": "LS-09",
+      "period": "after",
+      "events": 39,
+      "calculated": 7
+    },
+    {
+      "project": "LS-10",
+      "period": "before",
+      "events": 21,
+      "calculated": 14
+    },
+    {
+      "project": "LS-10",
+      "period": "after",
+      "events": 28,
+      "calculated": 17
+    },
+    {
+      "project": "LS-16",
+      "period": "before",
+      "events": 31,
+      "calculated": 5
+    },
+    {
+      "project": "LS-16",
+      "period": "after",
+      "events": 19,
+      "calculated": 4
+    },
+    {
+      "project": "LS-19",
+      "period": "before",
+      "events": 24,
+      "calculated": 10
+    },
+    {
+      "project": "LS-19",
+      "period": "after",
+      "events": 13,
+      "calculated": 2
+    },
+    {
+      "project": "LS-20",
+      "period": "before",
+      "events": 22,
+      "calculated": 18
+    },
+    {
+      "project": "LS-20",
+      "period": "after",
+      "events": 8,
+      "calculated": 6
+    }
+  ]
+}

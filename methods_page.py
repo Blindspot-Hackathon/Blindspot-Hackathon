@@ -1,6 +1,6 @@
 """The Methods page, laid out like the rest of the editorial sections: short text, and a chart for each claim.
 Every number is read from the data files or passed in from build_site.py, so the page cannot drift from the data."""
-import csv
+import csv, json
 from html import escape
 from tipattr import ta, month_en, month_es
 
@@ -73,7 +73,7 @@ def dots(rows, tip=None):
         left = min(max(share, 0.004), 1) * 100
         out.append(f"<li{tip.get(pid, '')} tabindex='0'><span class='rk'>{escape(pid)}</span><span class='track' aria-hidden='true'><i class='thr'></i><b class='dot' style='left:{left:.1f}%'></b></span>"
                    f"<span class='v'>{escape(text)}</span></li>")
-    return ("<div class='dotscale' aria-hidden='true'><span>0%</span><span class='at5'>5%: unusual</span><span>100%: ordinary</span></div>"
+    return ("<div class='dotscale' aria-hidden='true'><span>0%</span><span class='at5'>5%</span><span>100%</span></div>"
             "<ol class='toplist dots' role='list'>" + "".join(out) + "</ol>")
 
 def clinton_chart(clinton):
@@ -149,7 +149,7 @@ def build(c):
              "<li><b>Check.</b> Our row count must match the total in the report. Problems are logged, never hidden.</li>"
              "<li><b>Place.</b> Each address becomes a spot on the map. Then we find which pump-station area it sits in.</li>"
              "<li><b>Compare.</b> For each finished project, we count overflows in equal stretches of time before and after its finish date.</li>"
-             "<li><b>Test.</b> We ask how often random areas would change this much by pure luck.</li>"
+             "<li><b>Test.</b> We compare the change with groups selected using their earlier overflow counts.</li>"
              "<li><b>Score.</b> We rank addresses by past overflows, then check the ranking against a year it never saw.</li></ol>")
     s3 = sec(3, N, "From PDF to map", "Six steps. Nearly every overflow makes it.",
              "A few drop out along the way. Here is how many stay.", steps + "<h3>How many overflows stay at each step</h3>" + funnel +
@@ -195,13 +195,13 @@ def build(c):
         pct_es = "menos del 0.1 %" if s < 0.001 else f"{s:.0%}"
         dtip[pid] = ta(f"{pid}: {r['before']} overflows before, {r['after']} after. {pct} of random groups changed at least this much.",
                        f"{pid}: {r['before']} desbordamientos antes, {r['after']} después. El {pct_es} de los grupos al azar cambió al menos tanto.")
-    body6 = (f"<p class='prose'>For each project we made 5,000 random groups of other pump-station areas with a similar number of overflows beforehand. Then we checked how often their change was as big. "
+    body6 = (f"<p class='prose'>For each project we made 5,000 random groups of other pump-station areas with a similar number of overflows beforehand; eligible areas had at least one earlier overflow. Then we checked how often their change was as big. "
              f"{len(tested)} projects were tested, so one odd result can happen by luck.</p>"
-             "<h3>How unusual each project's change is</h3><p class='sub-dek'>Each dot shows how often random groups changed at least as much. Far left means unusual. The dashed line is 5%. Numbers are overflows before → after.</p>"
+             "<h3>How unusual each project's change is</h3><p class='sub-dek'>Each dot shows how often random groups changed at least as much. Far left means fewer comparison groups had as large a change; this is not a significance test. Numbers are overflows before → after.</p>"
              + dots(drows, dtip) +
-             "<p class='small' style='margin-top:18px'>Only LS-06 stands out in both time windows. LS-20 is borderline. None of this shows cause. "
+             "<p class='small' style='margin-top:18px'>These descriptive comparisons do not establish cause or provide formal statistical significance. Groups can differ in size, geography and infrastructure; several projects and windows were examined. "
              "Each window is 12 to 24 months. A wet day means 0.5 inches or more of rain over that day and the two before.</p>")
-    s6 = sec(6, N, "The random-group test", "Is a change bigger than luck?", "The test behind each project's verdict.", body6)
+    s6 = sec(6, N, "The random-group test", "How do other areas compare?", "A descriptive comparison, not a causal test.", body6)
 
     # 7 forecast + clinton
     rt = rd("data/repeat_test.csv")
@@ -216,12 +216,31 @@ def build(c):
                       f"{name}: {int(r['hits_in_top'])} of the top 100 addresses overflowed again.", f"{int(r['hits_in_top'])} de las 100 direcciones principales volvieron a desbordarse."))
     ho = [r for r in rt if r["stage"] == "held-out test"][0]
     items.append(("Our chosen setting, tested on the next year", f"{int(ho['addresses_known']):,} addresses known; {float(ho['base_rate']):.1%} of all overflowed", f"{int(ho['hits_in_top'])} of 100", int(ho["hits_in_top"]) / 100, "ok",
-                 f"On the test year, {int(ho['hits_in_top'])} of our top 100 addresses overflowed again, against {float(ho['base_rate']):.1%} of all addresses.",
+                 f"On the test year, {int(ho['hits_in_top'])} of our top 100 addresses overflowed again, against {float(ho['base_rate']):.1%} of previously known addresses.",
                  f"En el año de prueba, {int(ho['hits_in_top'])} de nuestras 100 direcciones principales volvieron a desbordarse, frente al {float(ho['base_rate']):.1%} de todas."))
     body7 = (f"<p class='prose'>We ranked addresses by past overflows, counting recent ones more. We chose how much more using one year, then tested it on the next year, which had no part in the choice.</p>"
              "<h3>Top-100 addresses that overflowed again</h3><p class='sub-dek'>Out of 100 addresses. For comparison, only about "
-             f"{float(ho['base_rate']):.0%} of all addresses overflowed in the test year.</p>" + bar_rows(items) +
-             "<p class='small' style='margin-top:14px'>Addresses are matched as written, so one place spelled two ways counts twice.</p>")
+             f"{float(ho['base_rate']):.0%} of previously known addresses overflowed in the test year.</p>" + bar_rows(items) +
+             "<p class='small' style='margin-top:14px'>The comparison covers only addresses with earlier recorded overflows, not first-time locations. Addresses are matched as written, so one place spelled two ways counts twice.</p>")
+    # Sensitivity checks are exploratory scenarios, not probability intervals.
+    sensitivity = json.load(open("data/sensitivity.json", encoding="utf-8"))
+    rain = [r for r in sensitivity["rainfall"] if r["project"] == "LS-06" and r["type"] == "wet"]
+    rain_text = "; ".join(f"{t:g} inches: " + " → ".join(f"{next(r for r in rain if r['threshold_inches'] == t and r['period'] == period)['per_day']:.3f}" for period in ("before", "after")) for t in (0.25, 0.5, 1.0))
+    loc = [r for r in sensitivity["location"] if r["project"] == "LS-06"]
+    loc_text = "; ".join(f"{r['period']}: {r['baseline']} at the original points, {r['shift_100m_min']}–{r['shift_100m_max']} after shifting" for r in loc)
+    rolling = [r for r in sensitivity["forecast"] if r["variant"] == "as_written"]
+    normalized = [r for r in sensitivity["forecast"] if r["variant"] == "normalized"]
+    same_hits = [r["hits_in_top"] for r in rolling] == [r["hits_in_top"] for r in normalized]
+    normalization_text = ("A conservative spelling normalization gave the same top-100 hit counts in these years." if same_hits else
+                          "With conservative spelling normalization, the top-100 hit counts were " +
+                          ", ".join(str(r["hits_in_top"]) for r in normalized) + " respectively.")
+    roll_text = ", ".join(f"{r['hits_in_top']} in the year ending October {int(r['test_end_exclusive'][:4])}" for r in rolling)
+    body7 += (f"<h3>How sensitive are the results?</h3><p class='prose'>For LS-06, wet-day overflows per day before → after were {rain_text}. "
+              f"Moving every geocoded point about 100 metres north, south, east or west gives {loc_text}. "
+              "These shifts are scenarios, not measured location errors; unmatched points remain unknown. "
+              f"In three consecutive held-out years, the top 100 known addresses had {roll_text} repeat overflows. "
+              f"{normalization_text} It cannot identify every variant. "
+              "For each year, the weighting was chosen using only the preceding year. The earlier years overlap development and are retrospective checks. Full results, including the share with a calculated volume, are in the repository's data/sensitivity.json.</p>")
     s7 = sec(7, N, "The forecast", "We scored our own forecast.", "A ranking only counts if it works on a year it has not seen.", body7)
 
     # 8 limits
